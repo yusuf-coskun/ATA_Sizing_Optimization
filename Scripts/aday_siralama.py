@@ -699,6 +699,35 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
         }
         birlestirilmis.append(kayit)
 
+    # Enerji puanı, sıralamaya giren dört fazın hesaplanan tüketimini kullanır.
+    # İniş/yaklaşma için ayrılan bütçe ölçülmüş tüketim değil, batarya rezervidir.
+    enerji_endeksleri = {}
+    for kayit in birlestirilmis:
+        faz_enerjileri = (
+            kayit["kalkis_enerji_Wh"],
+            kayit["tirmanis_enerji_Wh"],
+            kayit["seyir_enerji_Wh"],
+            kayit["yuk_birakma_enerji_Wh"],
+        )
+        if (kayit["seyir_uygun"] and kayit["su_kutlesi_kg"] > 0
+                and all(enerji is not None and enerji >= 0 for enerji in faz_enerjileri)):
+            toplam_enerji = sum(faz_enerjileri)
+            if toplam_enerji > 0:
+                enerji_endeksleri[kayit["konfigurasyon_id"]] = kayit["su_kutlesi_kg"] * 20.0 / toplam_enerji
+
+    en_iyi_endeks = max(enerji_endeksleri.values(), default=0.0)
+    for kayit in birlestirilmis:
+        endeks = enerji_endeksleri.get(kayit["konfigurasyon_id"])
+        yeni_puan = 60.0 * endeks / en_iyi_endeks if endeks is not None and en_iyi_endeks > 0 else 0.0
+        kayit["puan_enerji_60"] = yeni_puan
+        ortak_puan = kayit["puan_navigasyon_140"] + yeni_puan + kayit["puan_yuk_birakma_120"]
+        kayit["toplam_performans_puani"] = round(
+            kayit["resmi_kalkis_puani_60"] + ortak_puan + kayit["resmi_inis_puani_140"], 4
+        )
+        kayit["mission2_400_puani"] = round(
+            kayit["puan_M2_yuklu_kalkis_20"] + ortak_puan + kayit["puan_M2_inis_60"], 4
+        )
+
     # Sıralama:
     # 1) Tüm fazları uygun olanlar önce (tum_fazlar_uygun == True)
     # 2) Seçilen sıralama ölçütüne göre toplam puan (azalan)
