@@ -437,7 +437,7 @@ def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], arg
     drag_index={}
     for row in drags: drag_index.setdefault(wing_key(row),[]).append(row)
     llt_cache={'_csv':table,'_drag':drag_index,'_cdi_inv':cdi_inv_index}
-    
+
     output = []
     aday_sayaci = 0
 
@@ -563,7 +563,7 @@ def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], arg
                     CDi_TO=m2['CDi_TO'],
                     CD_TO=m2['CD_TO'],
                     T_statik_N=m2['T_statik_N'],
-                    T_W_M2_statik=m2['T_W_M2_statik'],
+                    T_W_M2_statik=m2['T_W_statik'],
                     L_eff_M2_N=m2['L_eff_N'],
                     D_eff_M2_N=m2['D_eff_N'],
                     T_eff_M2_N=m2['T_eff_N'],
