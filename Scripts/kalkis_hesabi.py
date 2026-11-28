@@ -3,8 +3,15 @@
 Yeni '<kanat_airfoil>_flap' adlandırma standardına göre güncellenmiştir:
 - Her adayın 'kanat_airfoil' adına (ör. 'clarkysm-il') doğrudan '_flap' eklenerek
   'clarkysm-il_flap' profili ve poları çağrılır.
-- Pervaneler ana.py tarafindan adaylara atanir; burada yeniden caprazlanmaz.
-- Pist sürtünme katsayısı mu = 0.03, ek flap parazit sürüklemesi = 0.0.
+- Pervaneler ana.py tarafından adaylara atanır; burada yeniden caprazlanmaz.
+- Pist sürtünme katsayısı mu = 0.03.
+- Plain flap (duz flap) acilmasindan kaynaklanan basinc/akis ayrilmasi ek parazit suruklemesi (Delta_CD0_flap)
+  Gudmundsson / McCormick / Roskam duz flap formuluyle (b_flap = 1.0 m, cf/c = 0.30, delta_f = 30 deg)
+  hesaplanarak toplam suruklemeye eklenir:
+  * gudmundsson_sin2 (Varsayilan):
+    Delta_CD0_flap = 0.90 * (cf / c)^1.38 * (S_flap / S_w) * sin^2(delta_f)
+  * gudmundsson_lineer (Gudmundsson Denklem 16-59):
+    Delta_CD0_flap = 0.0016 * (cf / c) * (S_flap / S_w) * max(0, delta_f_deg - 10)
 - UAS Challenge 2027 Kuralları (M3.2.1, M3.3.1, M3.3.6, T2.8.1) puanlaması uygulanır.
 - Kısmi flaplı kanatta kesit tanımlı LLT'den gelen CDi_inv(Re, alpha) verisi varsa
   yer etkisi ve gövde/viskoz düzeltmesiyle doğrudan kullanılır; eski CSV'lerde
@@ -29,11 +36,42 @@ if str(PROJE_KLASORU) not in sys.path:
 from llt_csv_okuyucu import LLTTable, LLTError
 from tirmanis_hesabi import ModelError, find_drag, calc_cd0, wing_key
 from aday_pervane import (GERILIM_V, elektrik_gucu, kimlik_alanlari,
-                         performans_adaylarini_hazirla)
+                            performans_adaylarini_hazirla)
 
 MAX_AIRSPEED_40KTS_MS = 40.0 * 0.514444  # Kural T2.6.1: 40 kts = 20.5778 m/s
 LLT_K_FUS = 0.995
 LLT_K_VISC = 0.007
+
+
+def hesapla_plain_flap_ek_cd0(
+    b_w_m: float,
+    b_flap_m: float = 1.0,
+    cf_c: float = 0.30,
+    delta_f_deg: float = 30.0,
+    model: str = "gudmundsson_sin2",
+    manuel_ek: float = 0.0,
+) -> float:
+    """Plain flap (duz flap) acilmasindan kaynaklanan ek parazit surukleme katsayisini (Delta_CD0_flap) hesaplar.
+
+    Parametreler:
+    - b_w_m: Kanat acikligi [m]
+    - b_flap_m: Toplam flap acikligi [m] (varsayilan: 1.0 m -> S_flap / S_w = b_flap / b_w)
+    - cf_c: Flap veterinin kanat veterine orani (cf / c, varsayilan: 0.30 yani %30)
+    - delta_f_deg: Flap sapma acisi [deg] (varsayilan: 30.0 derece)
+    - model:
+      * 'gudmundsson_sin2': Delta_CD0_flap = 0.90 * (cf/c)^1.38 * (S_flap/S_w) * sin^2(delta_f)
+      * 'gudmundsson_lineer': Delta_CD0_flap = 0.0016 * (cf/c) * (S_flap/S_w) * max(0, delta_f_deg - 10)
+      * 'kapali': 0.0 (yalniz manuel_ek kullanilir)
+    """
+    s_flap_orani = min(max(b_flap_m / b_w_m, 0.0), 1.0)
+    delta_rad = math.radians(max(delta_f_deg, 0.0))
+    if model == "gudmundsson_sin2":
+        cd0_flap = 0.90 * (cf_c ** 1.38) * s_flap_orani * (math.sin(delta_rad) ** 2)
+    elif model == "gudmundsson_lineer":
+        cd0_flap = 0.0016 * cf_c * s_flap_orani * max(0.0, delta_f_deg - 10.0)
+    else:
+        cd0_flap = 0.0
+    return cd0_flap + manuel_ek
 
 
 def aday_degeri_al(row, *keys, varsayilan=None):
@@ -217,6 +255,7 @@ def solve_takeoff_for_mass(
     cw = aday_degeri_al(aday, 'c_root_w_m', 'c_w_m')
     arw = aday_degeri_al(aday, 'AR_w')
     arh = aday_degeri_al(aday, 'AR_HT', 'AR_h', varsayilan=4.0)
+    b_flap = aday_degeri_al(aday, 'b_flap_m', varsayilan=min(getattr(args, 'b_flap_m', 1.0), bw))
 
     table = llt_cache['_csv']
     local_cache = {}
@@ -232,7 +271,7 @@ def solve_takeoff_for_mass(
     v_stall = 10.0
     wing_stall = None
     for _ in range(80):
-        re_stall = (args.rho * max(v_stall, 1.0) * cw) / args.mu
+        re_stall = args.rho * max(v_stall, 1.0) * cw / args.mu
         wing_stall = get_flapped_wing(re_stall)
         v_new = math.sqrt((2.0 * weight_n) / (args.rho * sw * wing_stall['cl_max']))
         if abs(v_new - v_stall) < 1e-4:
@@ -277,7 +316,16 @@ def solve_takeoff_for_mass(
     llt_meta['cdi_kanat_modeli'] = cdi_kaynagi
     cdi_ht = phi_d * (sh / sw) * (cl_ht_to ** 2) / (math.pi * arh * tail_eff['e'])
     cdi_to = cdi_w + cdi_ht
-    cd_to = cd0_info['CD0_toplam'] + args.cd_ldg + args.cd_flap_ek + cdi_to
+    # Plain flap ek parazit suruklemesi (1 m aciklik, %30 veter, 30 derece sapma)
+    cd0_flap_ek = hesapla_plain_flap_ek_cd0(
+        b_w_m=bw,
+        b_flap_m=b_flap,
+        cf_c=getattr(args, 'flap_veter_orani', 0.30),
+        delta_f_deg=getattr(args, 'flap_acisi_deg', 30.0),
+        model=getattr(args, 'flap_drag_modeli', 'gudmundsson_sin2'),
+        manuel_ek=args.cd_flap_ek,
+    )
+    cd_to = cd0_info['CD0_toplam'] + cd0_flap_ek + args.cd_ldg + cdi_to
 
     # 3) Yöntem 1: Gudmundsson Ortalama İvme Yöntemi (Denklem 18-22)
     q_eff = 0.5 * args.rho * (v_eff ** 2)
@@ -350,6 +398,7 @@ def solve_takeoff_for_mass(
         'CL_HT_TO': cl_ht_to,
         'CL_TO': cl_to,
         'CD0_toplam': cd0_info['CD0_toplam'],
+        'CD0_flap_ek': cd0_flap_ek,
         'CDi_TO': cdi_to,
         'CD_TO': cd_to,
         'T_statik_N': thrust_statik,
@@ -383,11 +432,12 @@ def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], arg
     llt_path = resolve_input(args.llt,['llt_flapli_coklu_re.csv'])
     table = LLTTable.read(llt_path,flapped=True)
     cdi_inv_index = cdi_inv_tablosu_oku(llt_path)
-    drags=read_csv(resolve_input(args.drag,['openvsp_llt_flapli_aday_ozet.csv','openvsp_llt_flapli_polar_detay.csv']))
+    drags=read_csv(resolve_input(args.drag,
+    ['openvsp_llt_flapli_aday_ozet.csv','openvsp_llt_flapli_polar_detay.csv']))
     drag_index={}
     for row in drags: drag_index.setdefault(wing_key(row),[]).append(row)
     llt_cache={'_csv':table,'_drag':drag_index,'_cdi_inv':cdi_inv_index}
-
+    
     output = []
     aday_sayaci = 0
 
@@ -415,6 +465,7 @@ def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], arg
                 'resmi_kalkis_puani_60': 0.0,
                 'tasarim_kalkis_puani_100': 0.0,
                 'yontem': args.yontem,
+                'flap_drag_modeli': getattr(args, 'flap_drag_modeli', 'gudmundsson_sin2'),
                 'gaz_yuzde': args.gaz_yuzde,
                 'gerilim_V': args.gerilim,
                 'rho_kg_m3': args.rho,
@@ -438,7 +489,7 @@ def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], arg
                 arw = aday_degeri_al(mass, 'AR_w')
                 arh = aday_degeri_al(mass, 'AR_HT', 'AR_h', varsayilan=4.0)
                 l_govde = aday_degeri_al(mass, 'govde_uzunlugu_m', varsayilan=1.2)
-                b_flap = aday_degeri_al(mass, 'b_flap_m', varsayilan=min(1.0, bw))
+                b_flap = aday_degeri_al(mass, 'b_flap_m', varsayilan=min(getattr(args, 'b_flap_m', 1.0), bw))
                 oran_flap = b_flap / bw
 
                 out.update(
@@ -451,6 +502,8 @@ def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], arg
                     b_w_m=bw,
                     b_flap_m=b_flap,
                     flap_aciklik_orani=oran_flap,
+                    flap_veter_orani=getattr(args, 'flap_veter_orani', 0.30),
+                    flap_acisi_deg=getattr(args, 'flap_acisi_deg', 30.0),
                     AR_w=arw,
                     AR_HT=arh,
                     L_govde_m=l_govde,
@@ -506,10 +559,11 @@ def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], arg
                     Re_w_M2_eff=m2['Re_w_eff'],
                     CL_TO=m2['CL_TO'],
                     CD0_toplam=m2['CD0_toplam'],
+                    CD0_flap_ek=m2['CD0_flap_ek'],
                     CDi_TO=m2['CDi_TO'],
                     CD_TO=m2['CD_TO'],
                     T_statik_N=m2['T_statik_N'],
-                    T_W_M2_statik=m2['T_W_statik'],
+                    T_W_M2_statik=m2['T_W_M2_statik'],
                     L_eff_M2_N=m2['L_eff_N'],
                     D_eff_M2_N=m2['D_eff_N'],
                     T_eff_M2_N=m2['T_eff_N'],
@@ -592,7 +646,8 @@ def resolve_input(explicit, names):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter)
     for flag in ('kutle', 'itki', 'llt', 'drag'):
         parser.add_argument('--' + flag, type=Path)
     parser.add_argument('--cikti', type=Path, default=ROOT / 'kalkis_sonuclari.csv')
@@ -608,19 +663,28 @@ def main(argv=None):
         ('alpha-to', 8.0),
         ('kuyruk-oturma', -2.0),
         ('h-kanat', 0.0),
+        ('b-flap-m', 1.0),
+        ('flap-veter-orani', 0.30),
+        ('flap-acisi-deg', 30.0),
         ('cd-ldg', 0.0),
         ('cd-flap-ek', 0.0),
         ('ek-cihaz-kutlesi-kg', 0.0),
     ]:
         parser.add_argument('--' + flag, type=float, default=default)
+    parser.add_argument(
+        '--flap-drag-modeli',
+        choices=['gudmundsson_sin2', 'gudmundsson_lineer', 'kapali'],
+        default='gudmundsson_sin2',
+        help='Plain flap ek parazit surukleme formulu (varsayilan: gudmundsson_sin2).',
+    )
     parser.add_argument('--pervane', help='Yalniz pervane alani bos eski adaylar icin acik varsayilan.')
     parser.add_argument('--tek-pervane', action='store_true',
-                        help='Geriye uyumluluk: artik her zaman aday satirindaki pervane kullanilir.')
+        help='Geriye uyumluluk: artik her zaman aday satirindaki pervane kullanilir.')
     parser.add_argument('--yontem', choices=['ort_ivme', 'sayisal'], default='ort_ivme',
-                        help='20m baraji ve puanlama icin baz alinacak yontem (her iki yontem de CSVye yazilir).')
+        help='20m baraji ve puanlama icin baz alinacak yontem (her iki yontem de CSVye yazilir).')
     parser.add_argument('--tablo-degeri', choices=['auto', 'akim_a', 'guc_w'], default='auto',
-                        help='auto: guc_w/power_w varsa W, yoksa akim_a * gerilim.')
-    parser.add_argument('--llt-re-kontrol',action='store_true',help='Alt sinir katsayisi kabullerini reddet.')
+        help='auto: guc_w/power_w varsa W, yoksa akim_a * gerilim.')
+    parser.add_argument('--llt-re-kontrol', action='store_true', help='Alt sinir katsayisi kabullerini reddet.')
     args = parser.parse_args(argv)
 
     try:
@@ -648,4 +712,4 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    raise SystemExit(main())
