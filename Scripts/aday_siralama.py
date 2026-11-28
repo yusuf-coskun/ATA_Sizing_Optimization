@@ -506,10 +506,36 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
         kalkis_m2_durum = metin_al(kalkis, "M2_durum", varsayilan="eksik")
         kalkis_durum_kodu = kalkis_durum.lower()
         kalkis_m2_durum_kodu = kalkis_m2_durum.lower()
+        kalkis_mesafeye_gore_20m = (
+            kalkis_mesafe_m is not None and 0.0 <= kalkis_mesafe_m <= 20.0
+        )
+        kalkis_bayraklari = [
+            bool_al(kalkis, alan)
+            for alan in ("kalkis_20m_basarili", "kutu_20m_icinde")
+            if kalkis is not None and str(kalkis.get(alan, "")).strip()
+        ]
+        kalkis_mesafe_bayrak_celiskisi = (
+            kalkis_mesafe_m is not None
+            and kalkis_mesafe_m >= 0.0
+            and (
+                not kalkis_bayraklari
+                or any(bayrak != kalkis_mesafeye_gore_20m for bayrak in kalkis_bayraklari)
+                or (
+                    kalkis_m2_durum_kodu in ("uygun", "mesafe_asimi_20m")
+                    and (kalkis_m2_durum_kodu == "uygun") != kalkis_mesafeye_gore_20m
+                )
+                or (
+                    kalkis_durum_kodu in ("uygun", "ok", "basarili", "mesafe_asimi_20m")
+                    and (kalkis_durum_kodu != "mesafe_asimi_20m") != kalkis_mesafeye_gore_20m
+                )
+            )
+        )
         kalkis_20m = (
-            kalkis_m2_durum_kodu == "uygun"
+            kalkis_mesafeye_gore_20m
+            and kalkis_m2_durum_kodu == "uygun"
             and kalkis_durum_kodu != "mesafe_asimi_20m"
-            and bool_al(kalkis, "kalkis_20m_basarili", "kutu_20m_icinde")
+            and bool(kalkis_bayraklari)
+            and all(kalkis_bayraklari)
         )
 
         kalkis_sorunu = None
@@ -521,6 +547,10 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
             kalkis_sorunu = f"kalkis_M2:{kalkis_m2_durum}"
         elif eksik_kalkis_alanlari:
             kalkis_sorunu = "kalkis_M2_verisi_eksik:" + ",".join(eksik_kalkis_alanlari)
+        elif kalkis_mesafe_m < 0.0:
+            kalkis_sorunu = "kalkis_M2_mesafesi_gecersiz"
+        elif kalkis_mesafe_bayrak_celiskisi:
+            kalkis_sorunu = "kalkis_M2_mesafe_bayrak_celiskisi"
         elif kalkis_v_lof_m_s <= 0.0:
             kalkis_sorunu = "kalkis:V_LOF_M2_gecersiz"
         elif kalkis_v_lof_m_s > MAX_AIRSPEED_40KTS_MS:
