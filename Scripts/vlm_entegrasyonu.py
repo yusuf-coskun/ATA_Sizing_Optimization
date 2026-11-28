@@ -48,6 +48,7 @@ from datetime import datetime, timezone
 from functools import cache
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Set, Tuple
+from uuid import uuid4
 
 import numpy as np
 
@@ -2910,8 +2911,118 @@ def _vlm_siralama_cikti_yolu(cikti: str, analitik: bool) -> Path:
     return yol if yol.is_absolute() else SCRIPT_DIR / yol
 
 
+def _manifest_yolu(yol: Path) -> str:
+    """Proje içindeki yolları bilgisayardan bağımsız biçimde kaydet."""
+    kesin = yol.resolve()
+    try:
+        return str(kesin.relative_to(SCRIPT_DIR.parent))
+    except ValueError:
+        return str(kesin)
+
+
+def _dosya_ozeti(yol: Path) -> Dict[str, Any]:
+    ozet = {"yol": _manifest_yolu(yol)}
+    if not yol.is_file():
+        ozet["mevcut"] = False
+        return ozet
+    karma = hashlib.sha256()
+    with yol.open("rb") as dosya:
+        for parca in iter(lambda: dosya.read(1024 * 1024), b""):
+            karma.update(parca)
+    ozet.update(mevcut=True, boyut_bayt=yol.stat().st_size, sha256=karma.hexdigest())
+    return ozet
+
+
+def _vlm_manifestini_hazirla(
+    args: argparse.Namespace,
+    girdi_yolu: Path,
+    vlm_haritasi: Dict[GeometriAnahtari, Dict[str, Any]],
+    hesap_yontemi: str,
+) -> Dict[str, Any]:
+    kaynaklar = {"adaylar": girdi_yolu}
+    for alan in (
+        "kutle", "itki", "llt_flapsiz", "drag_polar", "drag_ozet",
+        "llt_flapli", "drag_polar_flapli", "drag_ozet_flapli",
+    ):
+        kaynaklar[alan] = dosya_yolu_coz(getattr(args, alan))
+    polar_yollari = {
+        Path(node["polar_dosyasi"])
+        for sonuc in vlm_haritasi.values()
+        for mod in ("re_flapsiz", "re_flapli")
+        for node in sonuc.get(mod, {}).values()
+        if node.get("polar_dosyasi")
+    }
+    # VSPAERO geometriyi DAT dosyalarından kurar; kullanılan profillerin tamamı kaydedilir.
+    dat_yollari = {
+        yol for klasor in (SCRIPT_DIR.parent / "airfoils", SCRIPT_DIR.parent / "airfoils_flap")
+        if klasor.is_dir() for yol in klasor.glob("*.dat")
+    }
+    girdi_ozetleri = {ad: _dosya_ozeti(yol) for ad, yol in sorted(kaynaklar.items())}
+    girdi_ozetleri["polarlar"] = [_dosya_ozeti(yol) for yol in sorted(polar_yollari)]
+    girdi_ozetleri["profil_geometrileri"] = [_dosya_ozeti(yol) for yol in sorted(dat_yollari)]
+    kod_ozetleri = [_dosya_ozeti(yol) for yol in sorted(SCRIPT_DIR.glob("*.py"))]
+    try:
+        git_surum = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=SCRIPT_DIR.parent,
+            capture_output=True, text=True, check=False,
+        )
+        git_commit = git_surum.stdout.strip() if git_surum.returncode == 0 else None
+    except OSError:
+        git_commit = None
+    cozucler = {
+        mod: sorted({str(node.get("cozucu", "")) for sonuc in vlm_haritasi.values()
+                     for node in sonuc.get(mod, {}).values()})
+        for mod in ("re_flapsiz", "re_flapli")
+    }
+    icerik = {
+        "sema_surumu": 1,
+        "performans_hesap_yontemi": hesap_yontemi,
+        "girdiler": girdi_ozetleri,
+        "kod": {"git_commit": git_commit, "dosyalar": kod_ozetleri},
+        "ayarlar": {ad: deger for ad, deger in vars(args).items()
+                    if ad not in ("cikti", "vlm_klasoru")},
+        "cozuculer": cozucler,
+        "ortam": {"python": sys.version.split()[0], "numpy": np.__version__},
+    }
+    sabit_icerik = json.dumps(icerik, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
+    return {
+        "calisma_id": uuid4().hex,
+        "girdi_parmak_izi_sha256": hashlib.sha256(sabit_icerik).hexdigest(),
+        **icerik,
+    }
+
+
+def _vlm_manifestini_yaz(
+    cikti: Path, manifest: Dict[str, Any], vlm_klasoru: Path,
+    vlm_dosya_yollari: Dict[str, Path],
+) -> Path:
+    yol = cikti.with_name(f"{cikti.name}.manifest.json")
+    ciktilar = {**vlm_dosya_yollari, "nihai_siralama": cikti}
+    if manifest["performans_hesap_yontemi"] == "faz_yeniden_hesaplama":
+        for ad in (
+            "vlm_kutle_500_aday.csv", "vlm_kalkis_sonuclari.csv",
+            "vlm_tirmanis_sonuclari.csv", "vlm_seyir_optimizasyon_sonuclari.csv",
+            "vlm_yuk_birakma_sonuclari.csv", "vlm_inis_sonuclari.csv",
+        ):
+            ciktilar[Path(ad).stem] = vlm_klasoru / ad
+    eksik = [ad for ad, dosya in ciktilar.items() if not dosya.is_file()]
+    if eksik:
+        raise FileNotFoundError(f"Manifest için üretim çıktıları eksik: {', '.join(eksik)}")
+    kayit = {
+        **manifest,
+        "tamamlanma_zamani_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "ciktilar": {ad: _dosya_ozeti(dosya) for ad, dosya in sorted(ciktilar.items())},
+    }
+    with tempfile.TemporaryDirectory(prefix="vlm_manifest_", dir=yol.parent) as gecici:
+        gecici_yol = Path(gecici) / yol.name
+        gecici_yol.write_text(json.dumps(kayit, ensure_ascii=False, indent=2, default=str) + "\n", encoding="utf-8")
+        gecici_yol.replace(yol)
+    return yol
+
+
 def _vlm_calisma_durumunu_yaz(
     cikti: Path, yontem: str, hata: Optional[VLMPerformansHatasi] = None,
+    manifest: Optional[Dict[str, Any]] = None,
 ) -> Path:
     yol = cikti.with_name(f"{cikti.name}.durum.json")
     durum: Dict[str, Any] = {
@@ -2921,6 +3032,10 @@ def _vlm_calisma_durumunu_yaz(
         "nihai_csv_yolu": str(cikti.resolve()),
         "nihai_csv_yazildi": hata is None,
     }
+    if manifest is not None:
+        durum["calisma_id"] = manifest["calisma_id"]
+        if hata is None:
+            durum["manifest_dosyasi"] = f"{cikti.name}.manifest.json"
     if hata is not None:
         durum.update(
             faz=hata.faz, hata_turu=hata.hata_turu,
@@ -3095,6 +3210,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     # 3. Yalnız seçilen performans yöntemiyle puanla.
     cikti_yolu = _vlm_siralama_cikti_yolu(args.cikti, args.analitik_olcekleme)
     hesap_yontemi = "analitik_olcekleme" if args.analitik_olcekleme else "faz_yeniden_hesaplama"
+    manifest: Optional[Dict[str, Any]] = None
     try:
         nihai_sirali = vlm_adaylarini_yeniden_puanla(
             ilk_500_satirlar=ilk_500,
@@ -3106,11 +3222,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         )
         if not nihai_sirali:
             raise VLMPerformansHatasi("aday_siralama", "eksik_cikti", "Nihai aday listesi boş.")
+        manifest = _vlm_manifestini_hazirla(args, girdi_yolu, vlm_haritasi, hesap_yontemi)
+        for satir in nihai_sirali:
+            satir["calisma_id"] = manifest["calisma_id"]
         cikti_yolu.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="vlm_siralama_", dir=cikti_yolu.parent) as gecici:
             gecici_cikti = Path(gecici) / cikti_yolu.name
             csv_yaz(nihai_sirali, gecici_cikti)
             gecici_cikti.replace(cikti_yolu)
+        manifest_yolu = _vlm_manifestini_yaz(cikti_yolu, manifest, vlm_klasoru, vlm_dosya_yollari)
     except Exception as exc:
         if isinstance(exc, VLMPerformansHatasi):
             hata = exc
@@ -3118,11 +3238,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             faz = "kutle_eslesmesi" if isinstance(exc, VLMKutleEslesmeHatasi) else "yeniden_puanlama"
             hata = VLMPerformansHatasi(faz, type(exc).__name__, str(exc))
         print(f"[HATA] {hata}", file=sys.stderr)
-        durum_yolu = _vlm_calisma_durumunu_yaz(cikti_yolu, hesap_yontemi, hata)
+        durum_yolu = _vlm_calisma_durumunu_yaz(cikti_yolu, hesap_yontemi, hata, manifest)
         print(f"[VLM] Çalışma durumu: {durum_yolu}", file=sys.stderr)
         return 1
 
-    _vlm_calisma_durumunu_yaz(cikti_yolu, hesap_yontemi)
+    _vlm_calisma_durumunu_yaz(cikti_yolu, hesap_yontemi, manifest=manifest)
+    print(f"[VLM] Üretim manifesti: {manifest_yolu} (çalışma {manifest['calisma_id']})")
     uygun_vlm = sum(1 for r in nihai_sirali if r.get("tum_fazlar_uygun_vlm"))
     print(f"VLM sonrası tüm fazları uygun aday  : {uygun_vlm}")
     print(f"Nihai VLM sıralama çıktısı          : {cikti_yolu}")
