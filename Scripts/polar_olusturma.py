@@ -7,7 +7,10 @@ DAT_FOLDER = "airfoils"
 POLAR_FOLDER = "airfoils_polar"
 XFOIL_EXE = "Scripts/xfoil.exe"
 
-REYNOLDS = 50000
+RE_MIN = 50000
+RE_MAX = 600000
+RE_STEP = 50000
+
 ALPHA_MIN = -5.0
 ALPHA_MAX = 20.0
 ALPHA_STEP = 0.5
@@ -58,26 +61,26 @@ def sort_polar_file(polar_path):
         f.writelines(header)
         f.writelines(unique_data)
 
-def run_xfoil_for_airfoil(airfoil_path: str, polar_path: str, airfoil_name: str):
+def run_xfoil_for_airfoil(airfoil_path: str, polar_path: str, airfoil_name: str, reynolds: int):
     commands = [
         f"LOAD {airfoil_path}",
         "PANE",
         "OPER",
         "ALFA 0",              # Inviscid olarak 0'ı çöz (kayıt dışı, sınır tabakaya hazırlık)
         f"ITER {ITERATIONS}",
-        f"VISC {REYNOLDS}",    # Viskoziteyi aç
+        f"VISC {reynolds}",    # Viskoziteyi aç
         "PACC",                # Kaydı başlat
         f"{polar_path}",
         "" 
     ]
     
-    # 1. Aşama: 0'dan 15'e pozitif tarama (0 burada sadece BİR KEZ çözülüp kaydedilir)
+    # 1. Aşama: 0'dan ALPHA_MAX'a pozitif tarama (0 burada sadece BİR KEZ çözülüp kaydedilir)
     a = 0.0
     while a <= ALPHA_MAX + 1e-5:
         commands.append(f"ALFA {a:.2f}")
         a += ALPHA_STEP
         
-    # 2. Aşama: Sınır tabakayı sıfırla ve 0'ı TEKRAR ÇÖZMEDEN doğrudan -0.5'e geç
+    # 2. Aşama: Sınır tabakayı sıfırla ve 0'ı TEKRAR ÇÖZMEDEN doğrudan -ALPHA_STEP'e geç
     commands.append("INIT")
     
     a = -ALPHA_STEP
@@ -91,7 +94,7 @@ def run_xfoil_for_airfoil(airfoil_path: str, polar_path: str, airfoil_name: str)
     xfoil_script = "\n".join(commands) + "\n"
 
     try:
-        process = subprocess.run(
+        subprocess.run(
             [XFOIL_EXE],
             input=xfoil_script,
             text=True,
@@ -101,12 +104,12 @@ def run_xfoil_for_airfoil(airfoil_path: str, polar_path: str, airfoil_name: str)
         
         if os.path.exists(polar_path) and os.path.getsize(polar_path) > 0:
             sort_polar_file(polar_path)
-            print(f"Başarılı: {airfoil_name} (Re={REYNOLDS})")
+            print(f"Başarılı: {airfoil_name} (Re={reynolds})                ")
         else:
-            print(f"Başarısız (Yakınsamadı): {airfoil_name}")
+            print(f"Başarısız (Yakınsamadı): {airfoil_name} (Re={reynolds}) ")
              
     except subprocess.TimeoutExpired:
-        print(f"Zaman Aşımı: {airfoil_name} atlanıyor.")
+        print(f"Zaman Aşımı: {airfoil_name} (Re={reynolds}) atlanıyor. ")
     except FileNotFoundError:
         print("Hata: XFOIL bulunamadı! XFOIL_EXE yolunu kontrol edin.")
         exit(1)
@@ -124,28 +127,35 @@ def main():
     if total_files == 0:
         print("Klasörde .dat dosyası bulunamadı.")
         return
+
+    reynolds_list = list(range(RE_MIN, RE_MAX + 1, RE_STEP))
+    total_tasks = total_files * len(reynolds_list)
+    completed_tasks = 0
         
-    print(f"Toplam {total_files} adet airfoil bulundu. XFOIL işlemi başlıyor...\n" + "="*50)
+    print(f"Toplam {total_files} adet airfoil x {len(reynolds_list)} Re değeri = {total_tasks} işlem başlıyor...\n" + "="*60)
     
     start_time = time.time()
     
-    for i, filename in enumerate(dat_files, 1):
+    for filename in dat_files:
         airfoil_name = os.path.splitext(filename)[0]
         dat_path = os.path.join(DAT_FOLDER, filename)
-        polar_path = os.path.join(POLAR_FOLDER, f"{airfoil_name}_re{REYNOLDS}.pol")
         
-        if os.path.exists(polar_path):
-            if os.path.getsize(polar_path) > 0:
-                print(f"Atlanıyor (Zaten var): {airfoil_name} [{i}/{total_files}]")
-                continue
-            else:
-                os.remove(polar_path)
+        for reynolds in reynolds_list:
+            completed_tasks += 1
+            polar_path = os.path.join(POLAR_FOLDER, f"{airfoil_name}_re{reynolds}.pol")
             
-        print(f"[{i}/{total_files}] İşleniyor: {airfoil_name} ...", end="\r")
-        run_xfoil_for_airfoil(dat_path, polar_path, airfoil_name)
+            if os.path.exists(polar_path):
+                if os.path.getsize(polar_path) > 0:
+                    print(f"Atlanıyor (Zaten var): {airfoil_name} (Re={reynolds}) [{completed_tasks}/{total_tasks}]")
+                    continue
+                else:
+                    os.remove(polar_path)
+                
+            print(f"[{completed_tasks}/{total_tasks}] İşleniyor: {airfoil_name} (Re={reynolds}) ...", end="\r")
+            run_xfoil_for_airfoil(dat_path, polar_path, airfoil_name, reynolds)
         
     elapsed = time.time() - start_time
-    print("\n" + "="*50)
+    print("\n" + "="*60)
     print(f"İşlem tamamlandı. Süre: {elapsed:.2f} saniye")
 
 if __name__ == "__main__":
