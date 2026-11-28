@@ -14,6 +14,10 @@ Birlestirilmis En Iyi Ozellikler:
    alpha_stall_3d = alpha_L0 + CL_max_3d / CL_alpha_3d.
 4) Hem HT hem de VT icin alt Re siniri korumasi, -5..20 derece AoA taramasi
    ve stall tepesi gorulmeyen polarlar icin guvenilirlik bayragi raporlamasi.
+5) Kismi flapli kanatlarda aciklik boyunca kesit tanimli (spanwise-defined)
+   Prandtl LLT cozumu: a0(theta) ve alpha_L0(theta) aciklik boyunca tanimlanir,
+   flap ucu yuk degisimi, bolumler arasi indüklenmis hiz (downwash/upwash),
+   gercek CDi_inv(alpha) ve kritik kesit 3B CL_max dogrudan cozulur.
 """
 from __future__ import annotations
 
@@ -45,6 +49,10 @@ ALPHA_STEP = 0.5
 LINEER_ALPHA_MIN = -4.0
 LINEER_ALPHA_MAX = 6.0
 LLT_TERIM_SAYISI = 25
+KISMI_FLAP_LLT_TERIM_SAYISI = 51     # Kismi flap basamaginda yakinsama icin tek harmonik sayisi
+KISMI_FLAP_GECIS_YUMUSATMA = 0.015   # Flap ucunda Gibbs salinimini azaltan dar tanh gecisi (y/b_yari)
+LLT_K_FUS = 0.995                    # Govde blokaji duzeltmesi (d_fus=0.14m, b=2.70-3.00m)
+LLT_K_VISC = 0.007                   # Tasimaya bagli viskoz profil surukleme artis katsayisi (Kroo/Raymer)
 
 KUYRUK_AIRFOIL_ADI = "naca0010"
 
@@ -415,6 +423,7 @@ def en_yakin_polar_sec(
 # -----------------------------------------------------------------------------
 _llt_onbellek: dict[tuple[float, float, int], tuple[float, float, float]] = {}
 _yuzey_cozum_onbellek: dict[tuple[str, int, float], dict] = {}
+_kismi_flap_llt_onbellek: dict[tuple, dict] = {}
 
 
 def llt_dikdortgen_kanat(
@@ -437,9 +446,7 @@ def llt_dikdortgen_kanat(
 
     cl_alpha_3d = float(np.pi * ar * A[0])
     e_span = 1.0 / (1.0 + float(np.sum(n[1:] * (A[1:] / A[0]) ** 2)))
-    k_fus = 0.995   # Gövde blokajı düzeltmesi (d_fus=0.14m silindirik orta gövde, b=2.70-3.00m için)
-    k_visc = 0.007  # Taşımaya bağlı viskoz profil sürükleme artış katsayısı (Kroo/Raymer)
-    e_oswald = float(1.0 / (1.0 / (e_span * k_fus) + np.pi * ar * k_visc))
+    e_oswald = float(1.0 / (1.0 / (e_span * LLT_K_FUS) + np.pi * ar * LLT_K_VISC))
 
     # LLT Fourier katsayılarından (A_n) açıklık boyunca yerel kesit Cl(theta)/CL dağılımı:
     # Dikdörtgen kanatta kök kesit Cl(theta) = Cl_max_2d olduğunda 3B kanat stall olur:
@@ -448,6 +455,192 @@ def llt_dikdortgen_kanat(
 
     _llt_onbellek[anahtar] = (cl_alpha_3d, e_oswald, k_clmax_llt)
     return cl_alpha_3d, e_oswald, k_clmax_llt
+
+
+def llt_kismi_flapli_kanat(
+    ar: float,
+    prof_flapsiz: dict,
+    prof_flapli: dict,
+    oran_flap: float,
+    alfa_dizisi_deg: np.ndarray = ALFA_DIZISI_DEG,
+    n_terim: int = KISMI_FLAP_LLT_TERIM_SAYISI,
+    y_govde_orani: float = 0.0,
+    gecis_yumusatma: float = KISMI_FLAP_GECIS_YUMUSATMA,
+) -> dict:
+    """Açıklık boyunca kesit tanımlı (spanwise-defined) Prandtl LLT çözücü.
+
+    Temiz ve flaplı tam kanatları ayrı çözüp açıklık oranıyla ortalamak yerine,
+    her kolokasyon istasyonunda (y_bar = cos(theta) in [0, 1)) yerel 2B kesit
+    özelliklerini (a0(theta), alpha_L0(theta)) tek bir LLT matrisinde birleştirir.
+
+    Bu sayede:
+      - Flap ucu sirkülasyon sıçraması ve flap ucu girdapları (yüksek harmonikler)
+      - Flaplı iç bölüm ile temiz dış bölüm arasındaki indüklenmiş hız (downwash/upwash)
+      - Her hücum açısında gerçek inviskid indüklenmiş sürükleme CDi_inv(alpha)
+      - Kritik kesit yöntemine göre 3B CL_max ve stall başlangıç bölgesi
+    doğrudan çözülür.
+    """
+    if prof_flapsiz.get("gecersiz_polar"):
+        raise ValueError(
+            f"gecersiz_polar LLT cozumune verilemez ({prof_flapsiz.get('profil_adi', '')}): "
+            f"{prof_flapsiz.get('gecersizlik_nedeni', '')}"
+        )
+    if prof_flapli.get("gecersiz_polar"):
+        raise ValueError(
+            f"gecersiz_polar LLT cozumune verilemez ({prof_flapli.get('profil_adi', '')}): "
+            f"{prof_flapli.get('gecersizlik_nedeni', '')}"
+        )
+
+    oran_flap = max(0.0, min(1.0, float(oran_flap)))
+    y_govde_orani = max(0.0, min(0.5, float(y_govde_orani)))
+    gecis_yumusatma = max(0.0, float(gecis_yumusatma))
+
+    anahtar = (
+        round(float(ar), 6),
+        round(float(prof_flapsiz["a0_rad"]), 6),
+        round(float(prof_flapsiz["alpha_L0_rad"]), 6),
+        round(float(prof_flapsiz["cl_max_2d"]), 6),
+        round(float(prof_flapsiz["cl_min_2d"]), 6),
+        round(float(prof_flapli["a0_rad"]), 6),
+        round(float(prof_flapli["alpha_L0_rad"]), 6),
+        round(float(prof_flapli["cl_max_2d"]), 6),
+        round(float(prof_flapli["cl_min_2d"]), 6),
+        round(oran_flap, 6),
+        round(y_govde_orani, 6),
+        round(gecis_yumusatma, 6),
+        int(n_terim),
+        len(alfa_dizisi_deg),
+        float(alfa_dizisi_deg[0]),
+        float(alfa_dizisi_deg[-1]),
+    )
+    if anahtar in _kismi_flap_llt_onbellek:
+        return _kismi_flap_llt_onbellek[anahtar]
+
+    i = np.arange(1, n_terim + 1, dtype=float)
+    theta = i * np.pi / (2.0 * n_terim)  # (0, pi/2], pi/2 = kanat koku, 0 -> kanat ucu
+    y_bar = np.cos(theta)                # Boyutsuz yari aciklik y / (b/2) in [0, 1)
+    n = 2.0 * i - 1.0                    # Simetrik kanat: tek Fourier harmonikleri
+
+    y_alt = y_govde_orani
+    y_ust = min(1.0, y_govde_orani + oran_flap)
+    flap_maskesi = (y_bar >= y_alt - 1e-12) & (y_bar <= y_ust + 1e-12) & (oran_flap > 0.0)
+
+    # Kismi flap ucundaki keskin adimda Gibbs salinimini azaltmak icin yalnizca a0 ve alpha_L0'da dar gecis;
+    # tam temiz (0) veya tam flapli (1) kanatta keskin/tekduze deger korunur.
+    if gecis_yumusatma > 0.0 and 0.0 < oran_flap < 1.0:
+        w_ust = 0.5 * (1.0 - np.tanh((y_bar - y_ust) / gecis_yumusatma)) if y_ust < 1.0 else np.ones_like(y_bar)
+        w_alt = 0.5 * (1.0 + np.tanh((y_bar - y_alt) / gecis_yumusatma)) if y_alt > 0.0 else np.ones_like(y_bar)
+        w_flap = w_alt * w_ust
+    else:
+        w_flap = flap_maskesi.astype(float)
+
+    a0_y = prof_flapsiz["a0_rad"] * (1.0 - w_flap) + prof_flapli["a0_rad"] * w_flap
+    alpha_l0_y = prof_flapsiz["alpha_L0_rad"] * (1.0 - w_flap) + prof_flapli["alpha_L0_rad"] * w_flap
+
+    sin_nt = np.sin(np.outer(theta, n))
+    matris = sin_nt * (
+        (4.0 * ar / a0_y)[:, np.newaxis]
+        + n[np.newaxis, :] / np.sin(theta)[:, np.newaxis]
+    )
+
+    # Dogrusallik geregi A(alpha) = A_zero + alpha_rad * A_alpha:
+    # Tum hucum acilari yalnizca iki temel cozumle (A_alpha, A_zero) elde edilir.
+    A_alpha = np.linalg.solve(matris, np.ones(n_terim, dtype=float))
+    A_zero = np.linalg.solve(matris, -alpha_l0_y)
+
+    cl_alpha_3d_rad = float(np.pi * ar * A_alpha[0])
+    cl_alpha_3d_deg = float(np.deg2rad(cl_alpha_3d_rad))
+    alpha_l0_3d_rad = float(-A_zero[0] / A_alpha[0]) if abs(A_alpha[0]) > 1e-12 else 0.0
+    alpha_l0_3d_deg = float(np.rad2deg(alpha_l0_3d_rad))
+
+    # Kritik kesit yontemi (critical section method):
+    # clmax_2d gecis bolgesinde bulaniklastirilmaz; her istasyon kendi kesitinin 2B cl_max degeriyle sinanir.
+    clmax_2d_y = np.where(flap_maskesi, prof_flapli["cl_max_2d"], prof_flapsiz["cl_max_2d"])
+    cl0_y = 4.0 * ar * (sin_nt @ A_zero)
+    dcl_da_y = 4.0 * ar * (sin_nt @ A_alpha)
+    alpha_stall_y_rad = (clmax_2d_y - cl0_y) / np.maximum(dcl_da_y, 1e-9)
+
+    kritik_idx = int(np.argmin(alpha_stall_y_rad))
+    alpha_stall_3d_rad = float(alpha_stall_y_rad[kritik_idx])
+    alpha_stall_3d_deg = float(np.rad2deg(alpha_stall_3d_rad))
+    cl_max_3d = float(np.pi * ar * (A_zero[0] + alpha_stall_3d_rad * A_alpha[0]))
+    kritik_y_bar = float(y_bar[kritik_idx])
+    kritik_bolge = "flapli" if bool(flap_maskesi[kritik_idx]) else "flapsiz"
+
+    # Tam kuadratik indüklenmis surukleme katsayilari:
+    # CDi_inv(CL) = CDi_0 + CDi_k1 * CL + CDi_k2 * CL^2  (lineer LLT icinde analitik olarak kesindir)
+    if abs(A_alpha[0]) > 1e-12:
+        B1 = A_alpha / (np.pi * ar * A_alpha[0])
+        B0 = A_zero - (A_zero[0] / A_alpha[0]) * A_alpha
+        cdi_0 = float(np.pi * ar * np.sum(n * (B0 ** 2)))
+        cdi_k1 = float(2.0 * np.pi * ar * np.sum(n * B0 * B1))
+        cdi_k2 = float(np.pi * ar * np.sum(n * (B1 ** 2)))
+    else:
+        cdi_0, cdi_k1, cdi_k2 = 0.0, 0.0, 0.0
+
+    # Hucum acilari boyunca CL, gercek CDi_inv ve bolum ortalamali yerel cl degerleri:
+    alfa_rad_dizisi = np.deg2rad(alfa_dizisi_deg)
+    A_mat = A_zero[np.newaxis, :] + alfa_rad_dizisi[:, np.newaxis] * A_alpha[np.newaxis, :]
+    cl_ham = np.pi * ar * A_mat[:, 0]
+    cl_min_birl = float(prof_flapsiz["cl_min_2d"] * (1.0 - oran_flap) + prof_flapli["cl_min_2d"] * oran_flap)
+    cl_dizisi = np.clip(cl_ham, cl_min_birl, cl_max_3d)
+
+    # Stall sonrasinda CL sabitlendiginde A_mat da stall sinirinda tutulur ki CDi fiziksel olarak tutarli kalsin:
+    alfa_eff_rad = np.clip(
+        alfa_rad_dizisi,
+        (cl_min_birl / cl_alpha_3d_rad + alpha_l0_3d_rad) if cl_alpha_3d_rad > 1e-12 else alfa_rad_dizisi[0],
+        alpha_stall_3d_rad,
+    )
+    A_mat_sinirli = A_zero[np.newaxis, :] + alfa_eff_rad[:, np.newaxis] * A_alpha[np.newaxis, :]
+    cdi_inv_dizisi = np.pi * ar * np.sum(n[np.newaxis, :] * (A_mat_sinirli ** 2), axis=1)
+    cdi_kanat_dizisi = (cdi_inv_dizisi / LLT_K_FUS) + LLT_K_VISC * (cl_dizisi ** 2)
+
+    # Her hucum acisinda etkin Oswald faktoru (CL != 0 iken); geriye uyumluluk icin skaler e_oswald de uretilir
+    e_span_saf = 1.0 / (1.0 + float(np.sum(n[1:] * (A_alpha[1:] / A_alpha[0]) ** 2))) if abs(A_alpha[0]) > 1e-12 else 1.0
+    e_oswald_saf = float(1.0 / (1.0 / (e_span_saf * LLT_K_FUS) + np.pi * ar * LLT_K_VISC))
+    e_etkin_dizisi = np.where(
+        (np.abs(cl_dizisi) > 1e-4) & (cdi_kanat_dizisi > 1e-12),
+        (cl_dizisi ** 2) / (np.pi * ar * cdi_kanat_dizisi),
+        e_oswald_saf,
+    )
+
+    # Skaler e_oswald ozeti: kalkis/inis yer kosusunu temsil eden pozitif tasima bolgesi (alpha = 4 deg)
+    e_oswald_ozet = float(np.interp(4.0, alfa_dizisi_deg, e_etkin_dizisi))
+    if not np.isfinite(e_oswald_ozet) or e_oswald_ozet <= 0.0:
+        e_oswald_ozet = e_oswald_saf
+
+    # Bagli (coupled) cozumden flapli ve flapsiz bolumlerin yerel ortalama cl(alpha) dizileri
+    cl_y_mat = 4.0 * ar * (A_mat_sinirli @ sin_nt.T)
+    temiz_maskesi = ~flap_maskesi
+    cl_dizisi_flapli = (
+        np.mean(cl_y_mat[:, flap_maskesi], axis=1) if np.any(flap_maskesi) else cl_dizisi.copy()
+    )
+    cl_dizisi_flapsiz = (
+        np.mean(cl_y_mat[:, temiz_maskesi], axis=1) if np.any(temiz_maskesi) else cl_dizisi.copy()
+    )
+
+    sonuc = {
+        "CL_alpha_3d_per_deg": cl_alpha_3d_deg,
+        "alpha_L0_deg": alpha_l0_3d_deg,
+        "CL_max_3d_tahmini": cl_max_3d,
+        "alpha_stall_2d_deg": alpha_stall_3d_deg,
+        "e_oswald": e_oswald_ozet,
+        "e_oswald_saf": e_oswald_saf,
+        "CDi_0": cdi_0,
+        "CDi_k1": cdi_k1,
+        "CDi_k2": cdi_k2,
+        "kritik_y_bar": kritik_y_bar,
+        "kritik_stall_bolgesi": kritik_bolge,
+        "CL_dizisi": cl_dizisi,
+        "CL_dizisi_flapsiz": cl_dizisi_flapsiz,
+        "CL_dizisi_flapli": cl_dizisi_flapli,
+        "CDi_inv_dizisi": cdi_inv_dizisi,
+        "CDi_kanat_dizisi": cdi_kanat_dizisi,
+        "e_oswald_etkin_dizisi": e_etkin_dizisi,
+        "CL_seyir": float(np.interp(SEYIR_ALPHA_DEG, alfa_dizisi_deg, cl_dizisi)),
+    }
+    _kismi_flap_llt_onbellek[anahtar] = sonuc
+    return sonuc
 
 
 def yuzey_coklu_aci_coz(
@@ -533,6 +726,9 @@ def re_interpolasyonu(
     bool_anahtarlar = [
         k for k, v in ornek_sozluk.items() if isinstance(v, bool)
     ]
+    metin_anahtarlar = [
+        k for k, v in ornek_sozluk.items() if isinstance(v, str)
+    ]
     skaler_anahtarlar = [
         k for k, v in ornek_sozluk.items()
         if isinstance(v, (int, float)) and not isinstance(v, bool)
@@ -549,6 +745,8 @@ def re_interpolasyonu(
         sonuc = {k: float(secilen[k]) for k in skaler_anahtarlar}
         for k in bool_anahtarlar:
             sonuc[k] = bool(secilen[k])
+        for k in metin_anahtarlar:
+            sonuc[k] = str(secilen[k])
         for k in dizi_anahtarlar:
             sonuc[k] = np.array(secilen[k], dtype=float)
         return sonuc, "tam_eslesme"
@@ -569,6 +767,8 @@ def re_interpolasyonu(
         sonuc[k] = float(s0[k] + t * (s1[k] - s0[k]))
     for k in bool_anahtarlar:
         sonuc[k] = bool(s0[k] or s1[k])
+    for k in metin_anahtarlar:
+        sonuc[k] = str(s0[k] if t < 0.5 else s1[k])
     for k in dizi_anahtarlar:
         sonuc[k] = s0[k] + t * (s1[k] - s0[k])
 
@@ -614,14 +814,15 @@ def flapli_kanat_coz_re(
     re_hedef: float,
     flapsiz_indeks: dict[str, dict[int, dict]] | None = None,
     flapli_indeks: dict[str, dict[int, dict]] | None = None,
+    y_govde_orani: float = 0.0,
 ) -> dict:
+    """Açıklık boyunca kesit tanımlı Prandtl LLT ile kısmi flaplı kanat çözümü (Yöntem 1)."""
     if flapsiz_indeks is None:
         flapsiz_indeks = polar_klasorunu_indeksle(POLAR_KLASORU)
     if flapli_indeks is None:
         flapli_indeks = polar_klasorunu_indeksle(FLAP_POLAR_KLASORU)
 
     oran_flap = max(0.0, min(1.0, float(oran_flap)))
-    oran_flapsiz = 1.0 - oran_flap
 
     flapsiz_re_haritasi = profil_re_haritasi_al(flapsiz_indeks, profil_adi)
     flapli_re_haritasi = profil_re_haritasi_al(flapli_indeks, flap_profil_adi)
@@ -635,77 +836,66 @@ def flapli_kanat_coz_re(
         p_flapsiz = flapsiz_re_haritasi.get(r_pol) or en_yakin_polar_sec(flapsiz_re_haritasi, r_pol)[1]
         p_flapli = flapli_re_haritasi.get(r_pol) or en_yakin_polar_sec(flapli_re_haritasi, r_pol)[1]
 
-        sol_flapsiz = yuzey_coklu_aci_coz(ar_w, p_flapsiz, r_pol)
-        sol_flapli = yuzey_coklu_aci_coz(ar_w, p_flapli, r_pol)
-
-        cl_a_birl = (
-            sol_flapli["CL_alpha_3d_per_deg"] * oran_flap
-            + sol_flapsiz["CL_alpha_3d_per_deg"] * oran_flapsiz
-        )
-        e_birl = (
-            sol_flapli["e_oswald"] * oran_flap
-            + sol_flapsiz["e_oswald"] * oran_flapsiz
-        )
-        # Sıfır taşıma açısı doğrusal kolların kesişiminden gelir.
-        alpha_l0_birl = (
-            (
-                sol_flapli["CL_alpha_3d_per_deg"] * sol_flapli["alpha_L0_deg"] * oran_flap
-                + sol_flapsiz["CL_alpha_3d_per_deg"] * sol_flapsiz["alpha_L0_deg"] * oran_flapsiz
-            ) / cl_a_birl
-            if cl_a_birl > 0 else 0.0
-        )
-
-        cl_dizisi_flapsiz = sol_flapsiz["CL_dizisi"]
-        cl_dizisi_flapli = sol_flapli["CL_dizisi"]
-        cl_dizisi_birl = (
-            cl_dizisi_flapli * oran_flap
-            + cl_dizisi_flapsiz * oran_flapsiz
-        )
-        cl_max_birl = float(
-            sol_flapsiz["CL_max_3d_tahmini"] * oran_flapsiz
-            + sol_flapli["CL_max_3d_tahmini"] * oran_flap
-        )
-        cl_dizisi_birl = np.minimum(cl_dizisi_birl, cl_max_birl)
-        alpha_stall_kritik = (
-            float(alpha_l0_birl + cl_max_birl / cl_a_birl)
-            if cl_a_birl > 0
-            else float(sol_flapli["alpha_stall_2d_deg"])
+        cozum = llt_kismi_flapli_kanat(
+            ar=ar_w,
+            prof_flapsiz=p_flapsiz,
+            prof_flapli=p_flapli,
+            oran_flap=oran_flap,
+            alfa_dizisi_deg=ALFA_DIZISI_DEG,
+            n_terim=KISMI_FLAP_LLT_TERIM_SAYISI,
+            y_govde_orani=y_govde_orani,
+            gecis_yumusatma=KISMI_FLAP_GECIS_YUMUSATMA,
         )
 
         sonuclar_birlesik_re[r_pol] = {
             "Re_polar": r_pol,
-            "a0_2d_flapsiz_per_deg": sol_flapsiz["a0_2d_per_deg"],
-            "a0_2d_flapli_per_deg": sol_flapli["a0_2d_per_deg"],
-            "a0_duzeltildi": bool(sol_flapsiz["a0_duzeltildi"] or sol_flapli["a0_duzeltildi"]),
+            "a0_2d_flapsiz_per_deg": float(np.deg2rad(p_flapsiz["a0_rad"])),
+            "a0_2d_flapli_per_deg": float(np.deg2rad(p_flapli["a0_rad"])),
+            "a0_duzeltildi": bool(p_flapsiz.get("a0_duzeltildi", False) or p_flapli.get("a0_duzeltildi", False)),
             "stall_tepesi_gorulmedi": bool(
-                sol_flapsiz["stall_tepesi_gorulmedi"] or sol_flapli["stall_tepesi_gorulmedi"]
+                p_flapsiz.get("stall_tepesi_gorulmedi", False) or p_flapli.get("stall_tepesi_gorulmedi", False)
             ),
-            "alpha_L0_flapsiz_deg": sol_flapsiz["alpha_L0_deg"],
-            "alpha_L0_flapli_deg": sol_flapli["alpha_L0_deg"],
-            "alpha_L0_deg": alpha_l0_birl,
-            "CL_max_2d_flapsiz": sol_flapsiz["CL_max_2d"],
-            "CL_max_2d_flapli": sol_flapli["CL_max_2d"],
-            "alpha_stall_flapsiz_deg": sol_flapsiz["alpha_stall_2d_deg"],
-            "alpha_stall_flapli_deg": sol_flapli["alpha_stall_2d_deg"],
-            "alpha_stall_2d_deg": alpha_stall_kritik,
-            "CL_alpha_3d_kanat_per_deg": cl_a_birl,
-            "CL_alpha_3d_per_deg": cl_a_birl,
-            "e_oswald_kanat": e_birl,
-            "e_oswald": e_birl,
-            "CL_seyir": float(np.interp(SEYIR_ALPHA_DEG, ALFA_DIZISI_DEG, cl_dizisi_birl)),
-            "CL_max_3d_tahmini": cl_max_birl,
-            "CL_dizisi_flapsiz": cl_dizisi_flapsiz,
-            "CL_dizisi_flapli": cl_dizisi_flapli,
-            "CL_dizisi": cl_dizisi_birl,
+            "alpha_L0_flapsiz_deg": float(p_flapsiz["alpha_L0_deg"]),
+            "alpha_L0_flapli_deg": float(p_flapli["alpha_L0_deg"]),
+            "alpha_L0_deg": cozum["alpha_L0_deg"],
+            "CL_max_2d_flapsiz": float(p_flapsiz["cl_max_2d"]),
+            "CL_max_2d_flapli": float(p_flapli["cl_max_2d"]),
+            "alpha_stall_flapsiz_deg": float(p_flapsiz["alpha_stall_deg"]),
+            "alpha_stall_flapli_deg": float(p_flapli["alpha_stall_deg"]),
+            "alpha_stall_2d_deg": cozum["alpha_stall_2d_deg"],
+            "CL_alpha_3d_kanat_per_deg": cozum["CL_alpha_3d_per_deg"],
+            "CL_alpha_3d_per_deg": cozum["CL_alpha_3d_per_deg"],
+            "e_oswald_kanat": cozum["e_oswald"],
+            "e_oswald": cozum["e_oswald"],
+            "CDi_0": cozum["CDi_0"],
+            "CDi_k1": cozum["CDi_k1"],
+            "CDi_k2": cozum["CDi_k2"],
+            "kritik_y_bar": cozum["kritik_y_bar"],
+            "kritik_stall_bolgesi": cozum["kritik_stall_bolgesi"],
+            "CL_seyir": cozum["CL_seyir"],
+            "CL_max_3d_tahmini": cozum["CL_max_3d_tahmini"],
+            "CL_dizisi_flapsiz": cozum["CL_dizisi_flapsiz"],
+            "CL_dizisi_flapli": cozum["CL_dizisi_flapli"],
+            "CL_dizisi": cozum["CL_dizisi"],
+            "CDi_inv_dizisi": cozum["CDi_inv_dizisi"],
+            "CDi_kanat_dizisi": cozum["CDi_kanat_dizisi"],
+            "e_oswald_etkin_dizisi": cozum["e_oswald_etkin_dizisi"],
         }
 
     ara, durum_re = re_interpolasyonu(sonuclar_birlesik_re, re_hedef)
     cl_dizisi = ara.pop("CL_dizisi")
     cl_dizisi_flapsiz = ara.pop("CL_dizisi_flapsiz")
     cl_dizisi_flapli = ara.pop("CL_dizisi_flapli")
+    cdi_inv_dizisi = ara.pop("CDi_inv_dizisi")
+    cdi_kanat_dizisi = ara.pop("CDi_kanat_dizisi")
+    e_etkin_dizisi = ara.pop("e_oswald_etkin_dizisi")
+
     curve = {float(ALFA_DIZISI_DEG[k]): float(cl_dizisi[k]) for k in range(len(ALFA_DIZISI_DEG))}
+    cdi_inv_curve = {float(ALFA_DIZISI_DEG[k]): float(cdi_inv_dizisi[k]) for k in range(len(ALFA_DIZISI_DEG))}
+    cdi_kanat_curve = {float(ALFA_DIZISI_DEG[k]): float(cdi_kanat_dizisi[k]) for k in range(len(ALFA_DIZISI_DEG))}
     return {
         **ara,
+        "llt_modeli": "kesit_tanimli_llt",
         "flap_airfoil": flap_profil_adi,
         "flap_aciklik_orani": oran_flap,
         "Re_aday": float(re_hedef),
@@ -713,7 +903,12 @@ def flapli_kanat_coz_re(
         "CL_dizisi": cl_dizisi,
         "CL_dizisi_flapsiz": cl_dizisi_flapsiz,
         "CL_dizisi_flapli": cl_dizisi_flapli,
+        "CDi_inv_dizisi": cdi_inv_dizisi,
+        "CDi_kanat_dizisi": cdi_kanat_dizisi,
+        "e_oswald_etkin_dizisi": e_etkin_dizisi,
         "curve": curve,
+        "cdi_inv_curve": cdi_inv_curve,
+        "cdi_kanat_curve": cdi_kanat_curve,
         "e": ara["e_oswald"],
         "cl_max": ara["CL_max_3d_tahmini"],
         "stall": ara["alpha_stall_2d_deg"],
@@ -908,6 +1103,10 @@ def flapli_adaylari_coz_ve_yaz(
         s_flapsiz = s_w - s_flap
         oran_flap = b_flap / b_w
 
+        # Adayda govde genisligi/capi varsa ve flap govde yanindan basliyorsa y_govde_orani kullanilabilir:
+        d_govde = aday_degeri_al(aday, "d_govde_m", "govde_capi_m", "govde_genisligi_m", varsayilan=0.0)
+        y_govde_orani = (d_govde / b_w) if (d_govde > 0.0 and (d_govde + b_flap) <= b_w) else 0.0
+
         c_ht = aday_degeri_al(aday, "c_root_HT_m", "c_root_h_m", "c_HT_m")
         s_ht = aday_degeri_al(aday, "S_HT_m2", "S_h_m2")
         ar_ht = aday_degeri_al(aday, "AR_HT", "AR_h", varsayilan=4.0)
@@ -923,6 +1122,7 @@ def flapli_adaylari_coz_ve_yaz(
             kanat_cozum = flapli_kanat_coz_re(
                 profil_adi, flap_profil_adi, ar_w, oran_flap, re_flapsiz,
                 flapsiz_polar_indeksi, flapli_polar_indeksi,
+                y_govde_orani=y_govde_orani,
             )
             ht_cozum = kuyruk_csv_coz(kuyruk_profil_adi, ar_ht, re_ht, flapsiz_polar_indeksi, alt_siniri_kullan=True)
             vt_cozum = kuyruk_csv_coz(kuyruk_profil_adi, ar_vt, re_vt, flapsiz_polar_indeksi, alt_siniri_kullan=True)
@@ -930,6 +1130,9 @@ def flapli_adaylari_coz_ve_yaz(
             cl_birl = kanat_cozum["CL_dizisi"]
             cl_flapsiz = kanat_cozum["CL_dizisi_flapsiz"]
             cl_flapli = kanat_cozum["CL_dizisi_flapli"]
+            cdi_inv_dizisi = kanat_cozum["CDi_inv_dizisi"]
+            cdi_kanat_dizisi = kanat_cozum["CDi_kanat_dizisi"]
+            e_etkin_dizisi = kanat_cozum["e_oswald_etkin_dizisi"]
 
             for k, alfa_deg in enumerate(ALFA_DIZISI_DEG):
                 aday_re_satirlari.append({
@@ -957,6 +1160,7 @@ def flapli_adaylari_coz_ve_yaz(
                     "Re_aday": re_flapsiz,
                     "Re_flapsiz": re_flapsiz,
                     "Re_durumu": kanat_cozum["Re_durumu"],
+                    "llt_modeli": kanat_cozum["llt_modeli"],
                     "a0_duzeltildi": kanat_cozum["a0_duzeltildi"],
                     "stall_tepesi_gorulmedi": kanat_cozum["stall_tepesi_gorulmedi"],
                     "alpha_deg": float(alfa_deg),
@@ -966,6 +1170,14 @@ def flapli_adaylari_coz_ve_yaz(
                     "CL_alpha_3d_per_deg": kanat_cozum["CL_alpha_3d_per_deg"],
                     "e_oswald_kanat": kanat_cozum["e_oswald"],
                     "e_oswald": kanat_cozum["e_oswald"],
+                    "e_oswald_etkin": float(e_etkin_dizisi[k]),
+                    "CDi_inv": float(cdi_inv_dizisi[k]),
+                    "CDi_kanat": float(cdi_kanat_dizisi[k]),
+                    "CDi_0": kanat_cozum["CDi_0"],
+                    "CDi_k1": kanat_cozum["CDi_k1"],
+                    "CDi_k2": kanat_cozum["CDi_k2"],
+                    "kritik_y_bar": kanat_cozum["kritik_y_bar"],
+                    "kritik_stall_bolgesi": kanat_cozum["kritik_stall_bolgesi"],
                     "CL_flapsiz_kisim": float(cl_flapsiz[k]),
                     "CL_flapli_kisim": float(cl_flapli[k]),
                     "CL_kanat": float(cl_birl[k]),
@@ -1015,7 +1227,7 @@ def main(argv=None) -> None:
     )
     print(f"  - Kaydedildi: {yol_flapsiz_aday} ({n_aday_flapsiz} satir)")
 
-    print("\n(3) Flapli kanat + kuyruk adaylari LLT ile cozuluyor (-5..20 derece, coklu Reynolds)...")
+    print("\n(3) Flapli kanat + kuyruk adaylari kesit tanimli LLT ile cozuluyor (-5..20 derece, coklu Reynolds)...")
     flapli_adaylar = adaylari_yukle(FLAPLI_ADAY_CSV_ADI, flapli_mi=True)
     yol_flapli_aday = args.cikti_klasoru / "llt_flapli_coklu_re.csv"
     _, n_aday_flapli = flapli_adaylari_coz_ve_yaz(
