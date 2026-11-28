@@ -263,19 +263,8 @@ def profil_ozellikleri_cikar(
             "cl": cl,
         }
 
-    # Yalnizca pozitif fakat dusuk egimli (0 < a0 < 4.5 /rad) polarlarda koruma uygula ve bayrakla:
+    # Pozitif egimlerde hesaplanan ham egimi (a0_rad) ve kesisimi (b_kesisim) oldugu gibi koru:
     a0_duzeltildi = False
-    if a0_rad < 4.5:
-        idx_ref = int(np.argmin(np.abs(alfa - float(alfa[maske][0]))))
-        a0_rad = 5.7
-        b_kesisim = float(cl[idx_ref] - a0_rad * np.deg2rad(alfa[idx_ref]))
-        a0_duzeltildi = True
-        if polar_etiketi:
-            logger.warning(
-                "[a0_duzeltildi] %s: a0_ham=%.4f /rad < 4.5 -> 5.7 /rad atandi.",
-                polar_etiketi,
-                float(a0_ham_rad),
-            )
 
     if stall_tepesi_gorulmedi and polar_etiketi:
         logger.warning(

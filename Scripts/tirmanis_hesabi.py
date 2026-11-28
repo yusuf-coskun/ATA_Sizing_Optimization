@@ -80,6 +80,9 @@ def find_drag(mass: dict, rows: list[dict]) -> dict:
               ('c_root_w_m','c_w_m'), ('c_root_HT_m','c_HT_m'), ('c_root_VT_m','c_VT_m'),
               ('b_HT_m','b_HT_m'), ('h_VT_m','h_VT_m'), ('govde_uzunlugu_m','L_govde_m'),
               ('govde_D_m','D_govde_m'), ('govde_S_toplam_m2','S_wet_govde_m2')]
+    geometry_id = str(mass.get('vlm_geometri_id') or '').strip()
+    if geometry_id and any(row.get('vlm_geometri_id') for row in rows):
+        rows = [row for row in rows if row.get('vlm_geometri_id') == geometry_id]
     matches = []
     for row in rows:
         if all(math.isclose(number(mass,a), number(row,b), rel_tol=1e-4, abs_tol=6e-6) for a,b in checks):
