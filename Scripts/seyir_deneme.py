@@ -38,11 +38,11 @@ ATA_Sizing_Optimization - Entegre Seyir (Cruise) ve Tam Görev Enerji Optimizasy
        aday_seyir_max_kullanilabilir_mah = KULLANILABILIR_TOPLAM_MAH (9600 mAh) - seyir_disi_gercek_mah
    - Eğer 'kalkis_sonuclari.csv' veya 'tirmanis_sonuclari.csv' henüz üretilmemişse kod çökmez;
      seyir on hesabi 2000 mAh yedek butceyle raporlanir; tam gorev uygun sayilmaz.
-   - Eslesme konfigurasyon_id uzerindendir; eski kimliksiz faz CSV dosyalari yeniden uretilmelidir.
+   - Eslesme konfigurasyon_id uzerindendir. Birlikte dogrulanabilir gorev ciktilari
+     aday_siralama.py --fazlari-yenile ile uretilir.
 ====================================================================================================
 """
 from functools import lru_cache
-import os
 from pathlib import Path
 import re
 import numpy as np
@@ -98,51 +98,38 @@ ROTA_SINIR_ORNEK_ADIM_M = 0.5  # Sinir kontrolu ornekleme adimi (surekli ispat d
 # ==============================================================================
 # 2. DOSYA YOLU COZUCU VE VERI YUKLEME MOTORU
 # ==============================================================================
-def find_csv_file(filename, required=True):
-    script_dir = Path(__file__).resolve().parent
-    proje_dir = script_dir.parent if script_dir.name.lower() == "scripts" else script_dir
-    search_paths = [
-        script_dir / filename,
-        Path(filename),
-        Path("Scripts") / filename,
-        Path("..") / filename,
-        Path("..") / "Scripts" / filename,
-        script_dir / filename,
-        proje_dir / filename,
-        proje_dir / "Scripts" / filename,
-    ]
-    for path in search_paths:
-        if path.exists() and path.is_file():
-            return str(path)
-    if required:
-        raise FileNotFoundError(f"'{filename}' bulunamadi! Calisma dizinini kontrol edin.")
+SCRIPT_DIR = Path(__file__).resolve().parent
+REPO_ROOT = SCRIPT_DIR.parent
+
+
+def _csv_yolu(acik_yol, varsayilan, gerekli=True):
+    yol = Path(acik_yol).resolve() if acik_yol is not None else varsayilan
+    if yol.is_file():
+        return yol
+    if gerekli or acik_yol is not None:
+        raise FileNotFoundError(f"CSV bulunamadı: {yol}")
     return None
 
 
-def load_all_databases(llt_csv_path=None):
-    itki_path = find_csv_file("itki_tablosu.csv")
-    vsp_path = find_csv_file("openvsp_llt_flapsiz_polar_detay.csv")
-    llt_path = str(llt_csv_path) if llt_csv_path is not None else find_csv_file("llt_flapsiz_coklu_re.csv")
-    kutle_path = find_csv_file("kanat_kuyruk_govde_kutleli.csv")
-
-    itki_df = pd.read_csv(itki_path, sep=";")
-    vsp_df = pd.read_csv(vsp_path)
-    kutle_df = pd.read_csv(kutle_path)
-
-    if llt_path is not None and os.path.getsize(llt_path) > 0:
-        llt_df = pd.read_csv(llt_path)
-    else:
-        llt_df = pd.DataFrame()
-
-    return itki_df, vsp_df, llt_df, kutle_df
+def load_all_databases(llt_csv_path=None, *, itki_path=None, drag_path=None, kutle_path=None):
+    itki = _csv_yolu(itki_path, SCRIPT_DIR / "itki_tablosu.csv")
+    drag = _csv_yolu(drag_path, REPO_ROOT / "openvsp_llt_flapsiz_polar_detay.csv")
+    llt = _csv_yolu(llt_csv_path, SCRIPT_DIR / "llt_flapsiz_coklu_re.csv")
+    kutle = _csv_yolu(kutle_path, SCRIPT_DIR / "kanat_kuyruk_govde_kutleli.csv")
+    return (
+        pd.read_csv(itki, sep=";"), pd.read_csv(drag),
+        pd.read_csv(llt) if llt.stat().st_size else pd.DataFrame(), pd.read_csv(kutle),
+    )
 
 
-def load_takeoff_and_climb_tables(kutle_satirlari):
+def load_takeoff_and_climb_tables(kutle_satirlari, *, kalkis_path=None, tirmanis_path=None):
     """Sonuclari satir sirasina degil, aday + pervane kimligine gore eslestir."""
     maps = []
-    for filename in ("kalkis_sonuclari.csv", "tirmanis_sonuclari.csv"):
+    for filename, acik_yol in (
+        ("kalkis_sonuclari.csv", kalkis_path), ("tirmanis_sonuclari.csv", tirmanis_path),
+    ):
         table = {}
-        path = find_csv_file(filename, required=False)
+        path = _csv_yolu(acik_yol, SCRIPT_DIR / filename, gerekli=False)
         if path is None:
             maps.append(table)
             continue
@@ -661,7 +648,7 @@ def compute_electrical_power_and_current(T_req_N, thrust_info):
 
 
 def load_tail_lookup(explicit=None):
-    path = Path(explicit) if explicit is not None else Path(find_csv_file('llt_flapsiz_coklu_re.csv'))
+    path = _csv_yolu(explicit, SCRIPT_DIR / "llt_flapsiz_coklu_re.csv")
     return LLTTable.read(path)
 
 
@@ -811,13 +798,21 @@ def score_feasible_candidates(res_df):
     return res_df
 
 
-def run_full_cruise_mission_optimization(tail_csv_path=None, llt_csv_path=None, strict_re=False, output_path=None):
-    itki_df, vsp_df, llt_df, kutle_df = load_all_databases(llt_csv_path)
+def run_full_cruise_mission_optimization(
+    tail_csv_path=None, llt_csv_path=None, strict_re=False, output_path=None, *,
+    kutle_path=None, itki_path=None, drag_path=None, kalkis_path=None, tirmanis_path=None,
+):
+    llt_path = _csv_yolu(llt_csv_path, SCRIPT_DIR / "llt_flapsiz_coklu_re.csv")
+    itki_df, vsp_df, llt_df, kutle_df = load_all_databases(
+        llt_path, itki_path=itki_path, drag_path=drag_path, kutle_path=kutle_path,
+    )
     llt_lookup, vsp_lookup, thrust_tables = build_lookup_tables(itki_df, vsp_df, llt_df)
     kutle_df = pd.DataFrame(performans_adaylarini_hazirla(kutle_df.to_dict("records")))
-    llt_lookup.source = str(Path(llt_csv_path or find_csv_file("llt_flapsiz_coklu_re.csv")).resolve())
+    llt_lookup.source = str(llt_path)
     tail_lookup = load_tail_lookup(tail_csv_path) if tail_csv_path else llt_lookup
-    kalkis_map, tirmanis_map = load_takeoff_and_climb_tables(kutle_df.to_dict("records"))
+    kalkis_map, tirmanis_map = load_takeoff_and_climb_tables(
+        kutle_df.to_dict("records"), kalkis_path=kalkis_path, tirmanis_path=tirmanis_path,
+    )
 
     for label, table in (("LLT", llt_lookup), ("OpenVSP", vsp_lookup)):
         for error in table.errors:
@@ -1119,7 +1114,9 @@ def run_full_cruise_mission_optimization(tail_csv_path=None, llt_csv_path=None, 
     # --- BAĞIL ENERJİ PUANI HESABI (1. Sıradaki Aday = 60 Puan) ---
     res_df = score_feasible_candidates(res_df)
 
-    res_df.to_csv(output_path or "seyir_optimizasyon_sonuclari.csv", index=False, encoding="utf-8-sig")
+    hedef = Path(output_path) if output_path is not None else SCRIPT_DIR / "seyir_optimizasyon_sonuclari.csv"
+    hedef.parent.mkdir(parents=True, exist_ok=True)
+    res_df.to_csv(hedef, index=False, encoding="utf-8-sig")
     return res_df, route_info, thrust_tables
 
 
@@ -1282,11 +1279,20 @@ if __name__ == "__main__":
     parser.add_argument('--llt',type=Path,help='Kanat/kuyruk aday-Re LLT CSV dosyasi')
     parser.add_argument('--llt-re-kontrol',action='store_true',help='Alt sinir katsayisi kabulunde adayi reddet')
     parser.add_argument('--grafik-yok',action='store_true',help='Yalniz sonuc CSV dosyasini uret')
-    parser.add_argument('--cikti',type=Path,default=Path('seyir_optimizasyon_sonuclari.csv'))
+    for flag in ("kutle", "itki", "drag", "kalkis", "tirmanis"):
+        parser.add_argument("--" + flag, type=Path)
+    parser.add_argument("--cikti", type=Path, help="Varsayılan: Scripts/seyir_optimizasyon_sonuclari.csv")
     args = parser.parse_args()
     if args.rota:
         preview_route_only()
     else:
-        res_df, route_info, thrust_info = run_full_cruise_mission_optimization(args.kuyruk_llt,args.llt,args.llt_re_kontrol,args.cikti)
+        try:
+            res_df, route_info, _ = run_full_cruise_mission_optimization(
+                args.kuyruk_llt, args.llt, args.llt_re_kontrol, args.cikti,
+                kutle_path=args.kutle, itki_path=args.itki, drag_path=args.drag,
+                kalkis_path=args.kalkis, tirmanis_path=args.tirmanis,
+            )
+        except (OSError, ValueError) as exc:
+            parser.exit(2, f"HATA: {exc}\n")
         if not args.grafik_yok:
             plot_mission_and_route_summary(res_df, route_info)

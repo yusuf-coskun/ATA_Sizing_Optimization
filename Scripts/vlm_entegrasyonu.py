@@ -6,7 +6,7 @@ kalkış ve iniş fazları için flaplı 3B VLM analizi ve tüm performans modü
 (kalkış, tırmanış, seyir, yük bırakma, iniş) VLM çıktılarıyla baştan çalıştırılması.
 
 Akış:
-1. `vlm_ilk_500_aday.csv` okunur (yoksa `aday_siralama.py` çalıştırılarak üretilir).
+1. LLT fazları çalıştırılarak ilk 500 aday belirlenir veya `--girdi` ile bir aday listesi seçilir.
 2. İlk 500 adaydaki benzersiz kanat-kuyruk geometrileri için:
    - Flapsız 3B VLM analizi (tırmanış, seyir ve yük bırakma için)
    - Flaplı 3B VLM analizi (`b_flap_m = min(1.0, b_w_m)` iç açıklıkta `<airfoil>_flap`
@@ -66,6 +66,10 @@ from aday_siralama import (
     csv_oku,
     csv_yaz,
     dosya_yolu_coz,
+    FAZ_DOSYALARI,
+    KOSU_KAYDI_ADI,
+    faz_kosusu_kaydet,
+    llt_fazlarini_yenile,
     gorev_enerji_butcesini_hesapla,
     inis_butcesi_argumani,
     metin_al as _ham_metin_al,
@@ -1755,42 +1759,6 @@ def _vlm_kutle_satirlarini_oku(
     return _ilk_500_icin_kutle_tablosunu_suz(tum_kutle_satirlari, ilk_500_satirlar)
 
 
-@contextlib.contextmanager
-def _seyir_dosya_yonlendirici(
-    seyir_modulu: Any,
-    yonlendirme_haritasi: Dict[str, Path],
-) -> Iterator[None]:
-    """
-    `seyir_deneme.py` içindeki `find_csv_file` fonksiyonunu geçici olarak sarmalayarak
-    sabit kodlanmış dosya adlarını (`kanat_kuyruk_govde_kutleli.csv`,
-    `openvsp_llt_flapsiz_polar_detay.csv`, `kalkis_sonuclari.csv`, `tirmanis_sonuclari.csv` vb.)
-    VLM sonuç dosyalarına yönlendirir.
-    """
-    orijinal_find: Optional[Callable[..., Any]] = getattr(seyir_modulu, "find_csv_file", None)
-    if orijinal_find is None:
-        yield
-        return
-
-    norm_harita = {Path(k).name.lower(): v for k, v in yonlendirme_haritasi.items()}
-
-    def _vlm_find_csv_file(filename: str, required: bool = True) -> Any:
-        aranan_ad = Path(str(filename)).name.lower()
-        yol = norm_harita.get(aranan_ad)
-        if yol is None:
-            return orijinal_find(filename, required=required)
-        if yol.is_file():
-            return yol
-        if required:
-            raise FileNotFoundError(f"Bu çalışmanın VLM girdisi bulunamadı: {yol}")
-        return None
-
-    setattr(seyir_modulu, "find_csv_file", _vlm_find_csv_file)
-    try:
-        yield
-    finally:
-        setattr(seyir_modulu, "find_csv_file", orijinal_find)
-
-
 class VLMPerformansHatasi(RuntimeError):
     def __init__(self, faz: str, hata_turu: str, mesaj: str, cikis_kodu: Optional[int] = None):
         super().__init__(f"{faz}: {mesaj}")
@@ -1829,6 +1797,7 @@ def _performans_fazini_calistir(
         print(mesaj, file=sys.stderr)
 
 
+@contextlib.contextmanager
 def performans_modullerini_vlm_ile_calistir(
     vlm_klasoru: Path,
     vlm_dosya_yollari: Dict[str, Path],
@@ -1836,7 +1805,7 @@ def performans_modullerini_vlm_ile_calistir(
     args: argparse.Namespace,
     vlm_haritasi: Optional[Dict[GeometriAnahtari, Dict[str, Any]]] = None,
     secilen_kutle_satirlari: Optional[List[Dict[str, Any]]] = None,
-) -> Dict[str, Path]:
+) -> Iterator[Dict[str, Path]]:
     """
     Kalkış, tırmanış, seyir, yük bırakma ve iniş performans modüllerini
     VLM çıktılarıyla (kalkış ve iniş için flaplı VLM; tırmanış, seyir ve
@@ -1866,15 +1835,18 @@ def performans_modullerini_vlm_ile_calistir(
         faz_ciktilari = _vlm_performans_fazlarini_calistir(
             faz_klasoru, vlm_dosya_yollari, itki_yolu, vlm_kutle_satirlari,
         )
-        # Hesap bu çalışmaya ait dosyaları kullanır. Yalnız tamamlanan faz seti yayımlanır.
+        yield faz_ciktilari
+        # Sıralama da başarıyla tamamlandığında faz setini yayımla.
         for ad in ("vlm_yuk_birakma_sonuclari_fazlar.csv", "vlm_yuk_birakma_sonuclari_saniyelik.csv"):
             if (vlm_klasoru / ad).is_file() and not (faz_klasoru / ad).exists():
                 (faz_klasoru / ad).write_text(
                     "durum,aciklama\nveri_yok,Aday ozetindeki hatalara bakin.\n", encoding="utf-8-sig",
                 )
+        kayit = faz_ciktilari["faz_kosusu"]
         for yol in faz_klasoru.iterdir():
-            yol.replace(vlm_klasoru / yol.name)
-        return {ad: vlm_klasoru / yol.name for ad, yol in faz_ciktilari.items()}
+            if yol != kayit:
+                yol.replace(vlm_klasoru / yol.name)
+        kayit.replace(vlm_klasoru / kayit.name)
 
 
 def _vlm_performans_fazlarini_calistir(
@@ -1929,24 +1901,16 @@ def _vlm_performans_fazlarini_calistir(
 
     # 3. Seyir Modülü (Flapsız VLM + VLM Kalkış ve Tırmanış sonuçlarıyla)
     print("[VLM-MODÜL] 3/5 Seyir ve görev optimizasyon modülü (flapsız VLM) çalıştırılıyor...")
-    seyir_yonlendirme = {
-        "kanat_kuyruk_govde_kutleli.csv": vlm_kutle_yolu,
-        "itki_tablosu.csv": itki_yolu,
-        "llt_flapsiz_coklu_re.csv": vlm_dosya_yollari["llt_flapsiz"],
-        "openvsp_llt_flapsiz_polar_detay.csv": vlm_dosya_yollari.get("drag_polar_flapsiz", drag_flapsiz_yolu),
-        "openvsp_llt_flapsiz_aday_ozet.csv": drag_flapsiz_yolu,
-        "kalkis_sonuclari.csv": cikti_kalkis,
-        "tirmanis_sonuclari.csv": cikti_tirmanis,
-    }
-
     def seyri_calistir(modul: Any) -> None:
-        with _seyir_dosya_yonlendirici(modul, seyir_yonlendirme):
-            modul.run_full_cruise_mission_optimization(
-                tail_csv_path=str(vlm_dosya_yollari["llt_flapsiz"]),
-                llt_csv_path=str(vlm_dosya_yollari["llt_flapsiz"]),
-                strict_re=False,
-                output_path=str(cikti_seyir),
-            )
+        modul.run_full_cruise_mission_optimization(
+            llt_csv_path=vlm_dosya_yollari["llt_flapsiz"],
+            output_path=cikti_seyir,
+            kutle_path=vlm_kutle_yolu,
+            itki_path=itki_yolu,
+            drag_path=vlm_dosya_yollari.get("drag_polar_flapsiz", drag_flapsiz_yolu),
+            kalkis_path=cikti_kalkis,
+            tirmanis_path=cikti_tirmanis,
+        )
 
     _performans_fazini_calistir("seyir_deneme", cikti_seyir, seyri_calistir)
 
@@ -1975,7 +1939,7 @@ def _vlm_performans_fazlarini_calistir(
     ]
     _performans_fazini_calistir("inis_hesabi_deneme", cikti_inis, lambda modul: modul.main(inis_argv))
 
-    return {
+    ciktilar = {
         "kutle": vlm_kutle_yolu,
         "kalkis": cikti_kalkis,
         "tirmanis": cikti_tirmanis,
@@ -1983,6 +1947,8 @@ def _vlm_performans_fazlarini_calistir(
         "yuk_birakma": cikti_yuk_birakma,
         "inis": cikti_inis,
     }
+    ciktilar["faz_kosusu"] = faz_kosusu_kaydet(ciktilar)
+    return ciktilar
 
 
 def _aday_kimlik_anahtari(row: Dict[str, Any]) -> Tuple[str, str]:
@@ -2241,20 +2207,6 @@ def vlm_adaylarini_yeniden_puanla(
     if vlm_klasoru is None or vlm_dosya_yollari is None:
         raise VLMPerformansHatasi("performans_hazirligi", "eksik_girdi", "VLM çıktı yolları gerekli.")
 
-    try:
-        modul_ciktilari = performans_modullerini_vlm_ile_calistir(
-            vlm_klasoru=vlm_klasoru,
-            vlm_dosya_yollari=vlm_dosya_yollari,
-            ilk_500_satirlar=ilk_500_satirlar,
-            args=args,
-            vlm_haritasi=vlm_haritasi,
-            secilen_kutle_satirlari=secilen_kutle_satirlari,
-        )
-    except (VLMKutleEslesmeHatasi, VLMPerformansHatasi):
-        raise
-    except Exception as exc:
-        raise VLMPerformansHatasi("performans_hazirligi", type(exc).__name__, str(exc)) from exc
-
     llt_gecmis_haritasi: Dict[Tuple[str, str], Dict[str, Any]] = {}
     for idx, r in enumerate(ilk_500_satirlar, start=1):
         kimlik = _aday_kimlik_anahtari(r)
@@ -2266,12 +2218,6 @@ def vlm_adaylarini_yeniden_puanla(
         }
 
     siralama_argv = [
-        "--kalkis", str(modul_ciktilari["kalkis"]),
-        "--tirmanis", str(modul_ciktilari["tirmanis"]),
-        "--seyir", str(modul_ciktilari["seyir"]),
-        "--yuk-birakma", str(modul_ciktilari["yuk_birakma"]),
-        "--inis", str(modul_ciktilari["inis"]),
-        "--kutle", str(modul_ciktilari["kutle"]),
         "--ilk-n", str(len(ilk_500_satirlar) or 500),
         "--siralama-puani", str(args.siralama_puani),
     ]
@@ -2283,10 +2229,25 @@ def vlm_adaylarini_yeniden_puanla(
         siralama_argv.append("--inis-20m-zorunlu")
 
     try:
-        siralama_args = siralama_argumanlari_coz(siralama_argv)
-        vlm_sirali_tum, _ = adaylari_degerlendir_ve_sirala(siralama_args)
-    except (Exception, SystemExit) as exc:
-        raise VLMPerformansHatasi("aday_siralama", type(exc).__name__, str(exc)) from exc
+        with performans_modullerini_vlm_ile_calistir(
+            vlm_klasoru=vlm_klasoru,
+            vlm_dosya_yollari=vlm_dosya_yollari,
+            ilk_500_satirlar=ilk_500_satirlar,
+            args=args,
+            vlm_haritasi=vlm_haritasi,
+            secilen_kutle_satirlari=secilen_kutle_satirlari,
+        ) as modul_ciktilari:
+            try:
+                siralama_args = siralama_argumanlari_coz([
+                    *siralama_argv, "--faz-kosusu", str(modul_ciktilari["faz_kosusu"]),
+                ])
+                vlm_sirali_tum, _ = adaylari_degerlendir_ve_sirala(siralama_args)
+            except (Exception, SystemExit) as exc:
+                raise VLMPerformansHatasi("aday_siralama", type(exc).__name__, str(exc)) from exc
+    except (VLMKutleEslesmeHatasi, VLMPerformansHatasi):
+        raise
+    except Exception as exc:
+        raise VLMPerformansHatasi("performans_hazirligi", type(exc).__name__, str(exc)) from exc
 
     nihai_liste: List[Dict[str, Any]] = []
     for yeni_sira, row in enumerate(vlm_sirali_tum, start=1):
@@ -2369,55 +2330,53 @@ def argumanlari_coz(argv: Optional[List[str]] = None) -> argparse.Namespace:
             "modüllerini VLM çıktılarıyla baştan çalıştırarak yeniden puanlar."
         )
     )
-    parser.add_argument(
-        "--girdi",
-        default="vlm_ilk_500_aday.csv",
-        help="İlk 500 aday girdi CSV dosyası (varsayılan: vlm_ilk_500_aday.csv)",
-    )
+    secim = parser.add_mutually_exclusive_group()
+    secim.add_argument("--girdi", help="Açıkça seçilen VLM aday listesi.")
+    secim.add_argument("--faz-kosusu",
+                       help="VLM adaylarını tamamlanmış LLT koşusundan seç (varsayılan: yeni LLT koşusu).")
     parser.add_argument(
         "--kutle",
-        default="kanat_kuyruk_govde_kutleli.csv",
-        help="Aday kütle CSV dosyası (varsayılan: kanat_kuyruk_govde_kutleli.csv)",
+        help="Aday kütle CSV dosyası (varsayılan: seçilen LLT koşusu veya Scripts dizini).",
     )
     parser.add_argument(
         "--itki",
-        default="itki_tablosu.csv",
+        default=str(SCRIPT_DIR / "itki_tablosu.csv"),
         help="Pervane/motor itki CSV dosyası (varsayılan: itki_tablosu.csv)",
     )
     parser.add_argument(
         "--llt-flapsiz",
         dest="llt_flapsiz",
-        default="llt_flapsiz_coklu_re.csv",
+        default=str(SCRIPT_DIR / "llt_flapsiz_coklu_re.csv"),
         help="Flapsız LLT çoklu Reynolds CSV dosyası",
     )
     parser.add_argument(
         "--drag-polar",
         dest="drag_polar",
-        default="openvsp_llt_flapsiz_polar_detay.csv",
+        default=str(SCRIPT_DIR.parent / "openvsp_llt_flapsiz_polar_detay.csv"),
         help="Flapsız OpenVSP/LLT drag polar detay CSV dosyası",
     )
     parser.add_argument(
         "--drag-ozet",
         dest="drag_ozet",
-        default="openvsp_llt_flapsiz_aday_ozet.csv",
+        default=str(SCRIPT_DIR.parent / "openvsp_llt_flapsiz_aday_ozet.csv"),
         help="Flapsız OpenVSP/LLT drag aday özet CSV dosyası",
     )
     parser.add_argument(
         "--llt-flapli",
         dest="llt_flapli",
-        default="llt_flapli_coklu_re.csv",
+        default=str(SCRIPT_DIR / "llt_flapli_coklu_re.csv"),
         help="Kalkış ve iniş için flaplı LLT çoklu Reynolds CSV dosyası",
     )
     parser.add_argument(
         "--drag-polar-flapli",
         dest="drag_polar_flapli",
-        default="openvsp_llt_flapli_polar_detay.csv",
+        default=str(SCRIPT_DIR.parent / "openvsp_llt_flapli_polar_detay.csv"),
         help="Kalkış ve iniş için flaplı OpenVSP/LLT drag polar detay CSV dosyası",
     )
     parser.add_argument(
         "--drag-ozet-flapli",
         dest="drag_ozet_flapli",
-        default="openvsp_llt_flapli_aday_ozet.csv",
+        default=str(SCRIPT_DIR.parent / "openvsp_llt_flapli_aday_ozet.csv"),
         help="Kalkış ve iniş için flaplı OpenVSP/LLT drag aday özet CSV dosyası",
     )
     parser.add_argument(
@@ -3002,7 +2961,7 @@ def _vlm_manifestini_yaz(
         for ad in (
             "vlm_kutle_500_aday.csv", "vlm_kalkis_sonuclari.csv",
             "vlm_tirmanis_sonuclari.csv", "vlm_seyir_optimizasyon_sonuclari.csv",
-            "vlm_yuk_birakma_sonuclari.csv", "vlm_inis_sonuclari.csv",
+            "vlm_yuk_birakma_sonuclari.csv", "vlm_inis_sonuclari.csv", KOSU_KAYDI_ADI,
         ):
             ciktilar[Path(ad).stem] = vlm_klasoru / ad
     eksik = [ad for ad, dosya in ciktilar.items() if not dosya.is_file()]
@@ -3051,6 +3010,11 @@ def _vlm_calisma_durumunu_yaz(
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = argumanlari_coz(argv)
+    with tempfile.TemporaryDirectory(prefix="vlm_aday_secimi_") as gecici:
+        return _vlm_calistir(args, Path(gecici))
+
+
+def _vlm_calistir(args: argparse.Namespace, gecici: Path) -> int:
 
     # [DEĞİŞİKLİK 2026-11-18 | Görev A] Komut satırı ayarlarını VSPAERO modülüne aktar
     global VSPAERO_ZORUNLU, VSPAERO_KUYRUK_DAHIL, VSPAERO_MODEL_KLASORU
@@ -3087,19 +3051,31 @@ def main(argv: Optional[List[str]] = None) -> int:
     _vk = Path(args.vlm_klasoru)
     VSPAERO_MODEL_KLASORU = (_vk if _vk.is_absolute() else SCRIPT_DIR / _vk) / "vspaero_modelleri"
 
-    girdi_yolu = dosya_yolu_coz(args.girdi)
-    if not girdi_yolu.is_file():
-        print(f"[VLM] '{args.girdi}' bulunamadı; 'aday_siralama.py' üzerinden ilk 500 aday üretiliyor...")
-        siralama_argv = ["--vlm-cikti", args.girdi]
-        if args.inis_ek_butce_mah is not None:
-            siralama_argv.extend(["--inis-ek-butce-mah", str(args.inis_ek_butce_mah)])
-        siralama_args = siralama_argumanlari_coz(siralama_argv)
-        tum_sirali, ilk_500 = adaylari_degerlendir_ve_sirala(siralama_args)
-        girdi_yolu = SCRIPT_DIR / args.girdi
-        csv_yaz(tum_sirali, SCRIPT_DIR / siralama_args.cikti)
-        csv_yaz(ilk_500, girdi_yolu)
-    else:
-        ilk_500 = csv_oku(girdi_yolu)
+    try:
+        if args.kutle is None:
+            kutle_klasoru = Path(args.faz_kosusu).resolve().parent if args.faz_kosusu else SCRIPT_DIR
+            args.kutle = str(kutle_klasoru / FAZ_DOSYALARI["kutle"])
+        if args.girdi is not None:
+            girdi_yolu = dosya_yolu_coz(args.girdi)
+            ilk_500 = csv_oku(girdi_yolu)
+        else:
+            kutle_yolu = dosya_yolu_coz(args.kutle)
+            kayit = args.faz_kosusu
+            if kayit is None:
+                print("[VLM] İlk 500 aday için LLT fazları yeniden hesaplanıyor...")
+                kayit = llt_fazlarini_yenile(gecici / "llt", kutle_yolu, dosya_yolu_coz(args.itki))
+            siralama_argv = ["--faz-kosusu", str(kayit), "--kutle", str(kutle_yolu),
+                             "--siralama-puani", args.siralama_puani]
+            if args.inis_ek_butce_mah is not None:
+                siralama_argv.extend(["--inis-ek-butce-mah", str(args.inis_ek_butce_mah)])
+            if args.inis_20m_zorunlu:
+                siralama_argv.append("--inis-20m-zorunlu")
+            _, ilk_500 = adaylari_degerlendir_ve_sirala(siralama_argumanlari_coz(siralama_argv))
+            girdi_yolu = gecici / "vlm_ilk_500_aday.csv"
+            csv_yaz(ilk_500, girdi_yolu)
+    except (OSError, ValueError, csv.Error) as exc:
+        print(f"[HATA] {exc}", file=sys.stderr)
+        return 1
 
     if not ilk_500:
         print("[HATA] İlk 500 aday listesi boş!")

@@ -13,10 +13,15 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
+import json
 import math
+import shutil
 import sys
+from hashlib import sha256
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from tempfile import TemporaryDirectory
+from typing import Any, Dict, List, Optional, Tuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
@@ -53,25 +58,142 @@ MAX_GOREV_SURESI_SN = 600.0  # 10 dakika
 MAX_AIRSPEED_40KTS_MS = 40.0 * 0.514444
 
 
-def dosya_yolu_coz(dosya_adi: str, ek_dizinler: Optional[Iterable[Path]] = None) -> Path:
-    """Verilen dosya adını çalışma dizini, Scripts/ ve depo kök dizininde arar."""
-    aday_yol = Path(dosya_adi)
-    if aday_yol.is_file():
-        return aday_yol
+FAZ_DOSYALARI = {
+    "kutle": "kanat_kuyruk_govde_kutleli.csv",
+    "kalkis": "kalkis_sonuclari.csv",
+    "tirmanis": "tirmanis_sonuclari.csv",
+    "seyir": "seyir_optimizasyon_sonuclari.csv",
+    "yuk_birakma": "yuk_birakma_sonuclari.csv",
+    "inis": "inis_sonuclari.csv",
+}
+KOSU_KAYDI_ADI = "faz_kosusu.json"
+FAZ_KOD_DOSYALARI = (
+    "aday_pervane.py", "llt_csv_okuyucu.py", "kalkis_hesabi.py",
+    "tirmanis_hesabi.py", "seyir_deneme.py", "yuk_birakma.py", "inis_hesabi_deneme.py",
+    "drag_hesabi.py", "lifting_line_cozucu.py",
+)
 
-    arama_dizinleri: List[Path] = [Path.cwd(), SCRIPT_DIR, REPO_ROOT, REPO_ROOT / "Scripts"]
-    if ek_dizinler:
-        arama_dizinleri.extend(ek_dizinler)
 
-    for dizin in arama_dizinleri:
-        test_yol = dizin / aday_yol.name
-        if test_yol.is_file():
-            return test_yol
-        test_bagil = dizin / aday_yol
-        if test_bagil.is_file():
-            return test_bagil
+def dosya_yolu_coz(dosya_adi: str | Path) -> Path:
+    """Açık yolu çalışma dizinine göre çöz. Varsayılanları çağıran belirler."""
+    return Path(dosya_adi).resolve()
 
-    return SCRIPT_DIR / aday_yol.name
+
+def _faz_kod_ozetleri() -> dict[str, str]:
+    return {
+        ad: sha256((SCRIPT_DIR / ad).read_text(encoding="utf-8").encode("utf-8")).hexdigest()
+        for ad in FAZ_KOD_DOSYALARI
+    }
+
+
+def faz_kosusu_kaydet(yollar: dict[str, Path]) -> Path:
+    """Beş faz başarıyla üretildikten sonra, aynı geçici dizinde koşu kaydını yaz."""
+    klasor = yollar["kutle"].parent
+    dosyalar = {
+        faz: {"ad": yollar[faz].name, "sha256": sha256(yollar[faz].read_bytes()).hexdigest()}
+        for faz in FAZ_DOSYALARI
+    }
+    kayit = klasor / KOSU_KAYDI_ADI
+    kayit.write_text(
+        json.dumps({"surum": 1, "kod": _faz_kod_ozetleri(), "dosyalar": dosyalar}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return kayit
+
+
+def _faz_kosusunu_oku(args: argparse.Namespace) -> dict[str, tuple[Path, list[dict[str, str]]]]:
+    acik_yollar = {
+        faz: dosya_yolu_coz(yol)
+        for faz in FAZ_DOSYALARI if (yol := getattr(args, faz, None)) is not None
+    }
+    for yol in acik_yollar.values():
+        if not yol.is_file():
+            raise FileNotFoundError(f"Açıkça belirtilen CSV bulunamadı: {yol}")
+
+    kayit_yolu = dosya_yolu_coz(args.faz_kosusu or SCRIPT_DIR / KOSU_KAYDI_ADI)
+    if not kayit_yolu.is_file():
+        raise FileNotFoundError(
+            f"Faz koşusu kaydı bulunamadı: {kayit_yolu}. "
+            "Beş fazı --fazlari-yenile KLASÖR ile birlikte üretin veya --faz-kosusu ile bir kayıt seçin."
+        )
+    kayit = json.loads(kayit_yolu.read_text(encoding="utf-8"))
+    if not isinstance(kayit, dict) or kayit.get("surum") != 1:
+        raise ValueError(f"Faz koşusu kayıt sürümü geçersiz: {kayit_yolu}")
+    if kayit.get("kod") != _faz_kod_ozetleri():
+        raise ValueError(f"Faz hesaplama kodu bu koşudan sonra değişmiş: {kayit_yolu}. Fazları yeniden üretin.")
+    dosyalar = kayit.get("dosyalar")
+    if not isinstance(dosyalar, dict) or dosyalar.keys() != FAZ_DOSYALARI.keys():
+        raise ValueError(f"Faz koşusu kaydındaki CSV listesi eksik veya geçersiz: {kayit_yolu}")
+
+    sonuc = {}
+    for faz, bilgi in dosyalar.items():
+        ad = bilgi.get("ad") if isinstance(bilgi, dict) else None
+        if not isinstance(ad, str) or Path(ad).name != ad or not ad.endswith(".csv"):
+            raise ValueError(f"Faz koşusu kaydında geçersiz CSV adı: {faz}, {kayit_yolu}")
+        yol = acik_yollar.get(faz, kayit_yolu.parent / ad)
+        if not yol.is_file():
+            raise FileNotFoundError(f"Koşunun {faz} CSV’si bulunamadı: {yol}")
+        veri = yol.read_bytes()
+        if sha256(veri).hexdigest() != bilgi.get("sha256"):
+            raise ValueError(f"{yol}: {faz} CSV’si seçilen faz koşusuyla eşleşmiyor ({kayit_yolu}).")
+        with io.StringIO(veri.decode("utf-8-sig"), newline="") as akim:
+            baslik = akim.readline()
+            akim.seek(0)
+            ayrac = ";" if baslik.count(";") > baslik.count(",") else ","
+            sonuc[faz] = (yol, list(csv.DictReader(akim, delimiter=ayrac)))
+    return sonuc
+
+
+def llt_fazlarini_yenile(hedef: Path, kutle: Path, itki: Path) -> Path:
+    """LLT fazlarını birlikte çalıştır ve tamamlanan koşuyu yeni bir dizinde yayımla."""
+    import inis_hesabi_deneme
+    import kalkis_hesabi
+    import seyir_deneme
+    import tirmanis_hesabi
+    import yuk_birakma
+
+    hedef = hedef.resolve()
+    if hedef.exists():
+        raise ValueError(f"Faz koşusu için yeni bir klasör belirtin: {hedef}")
+    hedef.parent.mkdir(parents=True, exist_ok=True)
+    llt_flapli = SCRIPT_DIR / "llt_flapli_coklu_re.csv"
+    llt_flapsiz = SCRIPT_DIR / "llt_flapsiz_coklu_re.csv"
+    drag_flapli = REPO_ROOT / "openvsp_llt_flapli_aday_ozet.csv"
+    drag_flapsiz = REPO_ROOT / "openvsp_llt_flapsiz_aday_ozet.csv"
+    drag_polar = REPO_ROOT / "openvsp_llt_flapsiz_polar_detay.csv"
+    with TemporaryDirectory(prefix="llt_faz_", dir=hedef.parent) as gecici:
+        kosu = Path(gecici) / "kosu"
+        kosu.mkdir()
+        yollar = {faz: kosu / ad for faz, ad in FAZ_DOSYALARI.items()}
+        shutil.copyfile(kutle, yollar["kutle"])
+        itki_kopyasi = kosu / "itki_tablosu.csv"
+        shutil.copyfile(itki, itki_kopyasi)
+        ortak = ["--kutle", str(yollar["kutle"])]
+        motorlu = ortak + ["--itki", str(itki_kopyasi)]
+
+        kalkis = motorlu + ["--llt", str(llt_flapli), "--drag", str(drag_flapli)]
+        flapsiz = motorlu + ["--llt", str(llt_flapsiz), "--drag", str(drag_flapsiz)]
+        inis = ortak + [
+            "--llt-flap", str(llt_flapli), "--drag-flap", str(drag_flapli),
+            "--llt-flapsiz", str(llt_flapsiz), "--drag-flapsiz", str(drag_flapsiz),
+        ]
+        for faz, calistir, argumanlar in (
+            ("kalkis", kalkis_hesabi.main, kalkis),
+            ("tirmanis", tirmanis_hesabi.main, flapsiz),
+            ("yuk_birakma", yuk_birakma.main, flapsiz),
+            ("inis", inis_hesabi_deneme.main, inis),
+        ):
+            kod = calistir(argumanlar + ["--cikti", str(yollar[faz])])
+            if kod != 0 or not yollar[faz].is_file():
+                raise ValueError(f"{faz} fazı çıktı üretmedi (çıkış kodu: {kod}).")
+        seyir_deneme.run_full_cruise_mission_optimization(
+            llt_csv_path=llt_flapsiz, output_path=yollar["seyir"],
+            kutle_path=yollar["kutle"], itki_path=itki_kopyasi, drag_path=drag_polar,
+            kalkis_path=yollar["kalkis"], tirmanis_path=yollar["tirmanis"],
+        )
+        kayit = faz_kosusu_kaydet(yollar)
+        kosu.rename(hedef)
+    return hedef / kayit.name
 
 
 def csv_oku(yol: Path) -> List[Dict[str, str]]:
@@ -281,38 +403,15 @@ def eslesen_satir_bul(
 
 def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     """5 performans modülünün CSV çıktılarını birleştirir, puanlar ve sıralar."""
-    seyir_yolu = dosya_yolu_coz(args.seyir)
-    kalkis_yolu = dosya_yolu_coz(args.kalkis)
-    tirmanis_yolu = dosya_yolu_coz(args.tirmanis)
-    yuk_birakma_yolu = dosya_yolu_coz(args.yuk_birakma)
-    inis_yolu = dosya_yolu_coz(args.inis)
-
-    eksik_dosyalar = [
-        str(p) for p in (seyir_yolu, kalkis_yolu, tirmanis_yolu, yuk_birakma_yolu, inis_yolu)
-        if not p.is_file()
-    ]
-    if eksik_dosyalar:
-        raise FileNotFoundError(
-            "Aşağıdaki performans çıktı dosyaları bulunamadı:\n  - " + "\n  - ".join(eksik_dosyalar)
-        )
-
-    kutle_yolu = dosya_yolu_coz(args.kutle)
-    if not kutle_yolu.is_file():
-        raise FileNotFoundError(f"Güncel kütle tablosu bulunamadı: {kutle_yolu}")
+    girisler = _faz_kosusunu_oku(args)
+    kutle_yolu, kutle_verisi = girisler.pop("kutle")
     if performans_adaylarini_hazirla is None or faz_sonuclarini_dogrula is None:
         raise RuntimeError("Aday kimliği doğrulama modülü yüklenemedi.")
-    kutle_satirlari = performans_adaylarini_hazirla(csv_oku(kutle_yolu))
+    kutle_satirlari = performans_adaylarini_hazirla(kutle_verisi)
     if not kutle_satirlari:
         raise ValueError(f"Kütle tablosunda aday kaydı yok: {kutle_yolu}")
     kutle_indeks = indeks_olustur(kutle_satirlari, kaynak=kutle_yolu)
-
-    faz_girdileri = {
-        "seyir": (seyir_yolu, csv_oku(seyir_yolu)),
-        "kalkis": (kalkis_yolu, csv_oku(kalkis_yolu)),
-        "tirmanis": (tirmanis_yolu, csv_oku(tirmanis_yolu)),
-        "yuk": (yuk_birakma_yolu, csv_oku(yuk_birakma_yolu)),
-        "inis": (inis_yolu, csv_oku(inis_yolu)),
-    }
+    faz_girdileri = girisler
     faz_indeksleri = {}
     eksik_faz_kayitlari = []
     beklenen_kimlikler = kutle_indeks[0].keys()
@@ -337,7 +436,7 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
     seyir_satirlari = kimlikleri_hazirla(faz_girdileri["seyir"][1])
     kalkis_indeks = faz_indeksleri["kalkis"]
     tirmanis_indeks = faz_indeksleri["tirmanis"]
-    yuk_indeks = faz_indeksleri["yuk"]
+    yuk_indeks = faz_indeksleri["yuk_birakma"]
     inis_indeks = faz_indeksleri["inis"]
 
     birlestirilmis: List[Dict[str, Any]] = []
@@ -778,47 +877,24 @@ def argumanlari_coz(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Tüm performans modüllerinin çıktılarını birleştirip aday uçakları puanlar ve sıralar."
     )
-    parser.add_argument(
-        "--seyir",
-        default="seyir_optimizasyon_sonuclari.csv",
-        help="Seyir optimizasyon sonuçları CSV dosyası (varsayılan: seyir_optimizasyon_sonuclari.csv)",
-    )
-    parser.add_argument(
-        "--kalkis",
-        default="kalkis_sonuclari.csv",
-        help="Kalkış sonuçları CSV dosyası (varsayılan: kalkis_sonuclari.csv)",
-    )
-    parser.add_argument(
-        "--tirmanis",
-        default="tirmanis_sonuclari.csv",
-        help="Tırmanış sonuçları CSV dosyası (varsayılan: tirmanis_sonuclari.csv)",
-    )
-    parser.add_argument(
-        "--yuk-birakma",
-        dest="yuk_birakma",
-        default="yuk_birakma_sonuclari.csv",
-        help="Yük bırakma sonuçları CSV dosyası (varsayılan: yuk_birakma_sonuclari.csv)",
-    )
-    parser.add_argument(
-        "--inis",
-        default="inis_sonuclari.csv",
-        help="İniş sonuçları CSV dosyası (varsayılan: inis_sonuclari.csv)",
-    )
-    parser.add_argument(
-        "--kutle",
-        default="kanat_kuyruk_govde_kutleli.csv",
-        help="Temel kütle ve geometri CSV dosyası (varsayılan: kanat_kuyruk_govde_kutleli.csv)",
-    )
+    kosu = parser.add_mutually_exclusive_group()
+    kosu.add_argument("--faz-kosusu", type=Path, help="Tamamlanmış bir koşunun faz_kosusu.json dosyası.")
+    kosu.add_argument("--fazlari-yenile", type=Path, metavar="KLASÖR",
+                      help="Beş LLT fazını çalıştır ve sonuçları yeni bir klasörde sakla.")
+    for faz in FAZ_DOSYALARI:
+        parser.add_argument("--" + faz.replace("_", "-"), type=Path,
+                            help=f"{faz} CSV’sinin açık yolu.")
+    parser.add_argument("--itki", type=Path, help="Yeni LLT koşusu için itki tablosu.")
     parser.add_argument(
         "--cikti",
-        default="tum_adaylar_siralama.csv",
-        help="Tüm sıralanmış adayların yazılacağı CSV dosyası (varsayılan: tum_adaylar_siralama.csv)",
+        type=Path,
+        help="Genel sıralama CSV yolu (varsayılan: koşu klasöründe tum_adaylar_siralama.csv)",
     )
     parser.add_argument(
         "--vlm-cikti",
         dest="vlm_cikti",
-        default="vlm_ilk_500_aday.csv",
-        help="VLM aşamasına girecek ilk N adayın yazılacağı CSV dosyası (varsayılan: vlm_ilk_500_aday.csv)",
+        type=Path,
+        help="VLM aday CSV yolu (varsayılan: koşu klasöründe vlm_ilk_500_aday.csv)",
     )
     parser.add_argument(
         "--ilk-n",
@@ -874,21 +950,24 @@ def argumanlari_coz(argv: Optional[List[str]] = None) -> argparse.Namespace:
 def main(argv: Optional[List[str]] = None) -> int:
     args = argumanlari_coz(argv)
     try:
+        if args.fazlari_yenile is not None:
+            if any(getattr(args, faz) is not None for faz in FAZ_DOSYALARI if faz != "kutle"):
+                raise ValueError("--fazlari-yenile ile hazır faz CSV’leri birlikte kullanılamaz.")
+            kutle = args.kutle or SCRIPT_DIR / FAZ_DOSYALARI["kutle"]
+            itki = args.itki or SCRIPT_DIR / "itki_tablosu.csv"
+            args.faz_kosusu = llt_fazlarini_yenile(args.fazlari_yenile, kutle, itki)
+            args.kutle = None
+        elif args.itki is not None:
+            raise ValueError("--itki, --fazlari-yenile ile kullanılır.")
         tum_sirali, vlm_ilk_n = adaylari_degerlendir_ve_sirala(args)
-    except ValueError as exc:
+        kayit = dosya_yolu_coz(args.faz_kosusu or SCRIPT_DIR / KOSU_KAYDI_ADI)
+        cikti_yolu = dosya_yolu_coz(args.cikti or kayit.parent / "tum_adaylar_siralama.csv")
+        vlm_cikti_yolu = dosya_yolu_coz(args.vlm_cikti or kayit.parent / "vlm_ilk_500_aday.csv")
+        csv_yaz(tum_sirali, cikti_yolu)
+        csv_yaz(vlm_ilk_n, vlm_cikti_yolu)
+    except (ValueError, OSError, csv.Error) as exc:
         print(f"HATA: {exc}", file=sys.stderr)
         return 2
-
-    cikti_yolu = Path(args.cikti)
-    if not cikti_yolu.is_absolute():
-        cikti_yolu = SCRIPT_DIR / cikti_yolu
-
-    vlm_cikti_yolu = Path(args.vlm_cikti)
-    if not vlm_cikti_yolu.is_absolute():
-        vlm_cikti_yolu = SCRIPT_DIR / vlm_cikti_yolu
-
-    csv_yaz(tum_sirali, cikti_yolu)
-    csv_yaz(vlm_ilk_n, vlm_cikti_yolu)
 
     uygun_sayisi = sum(1 for r in tum_sirali if r["tum_fazlar_uygun"])
     print(f"Toplam değerlendirilen konfigürasyon : {len(tum_sirali)}")

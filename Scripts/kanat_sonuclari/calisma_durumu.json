@@ -1,1 +1,1 @@
-{"status": "running", "max_evals": 50, "max_seconds": null}
+{"status": "running", "max_evals": 1000, "max_seconds": null}
