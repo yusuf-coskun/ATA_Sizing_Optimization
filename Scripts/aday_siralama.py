@@ -798,21 +798,12 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
         }
         birlestirilmis.append(kayit)
 
-    # Enerji puanı, sıralamaya giren dört fazın hesaplanan tüketimini kullanır.
-    # İniş/yaklaşma için ayrılan bütçe ölçülmüş tüketim değil, batarya rezervidir.
+    # Enerji puanı, batarya bütçesinde kullanılan nihai görev enerjisine dayanır.
     enerji_endeksleri = {}
     for kayit in birlestirilmis:
-        faz_enerjileri = (
-            kayit["kalkis_enerji_Wh"],
-            kayit["tirmanis_enerji_Wh"],
-            kayit["seyir_enerji_Wh"],
-            kayit["yuk_birakma_enerji_Wh"],
-        )
-        if (kayit["seyir_uygun"] and kayit["su_kutlesi_kg"] > 0
-                and all(enerji is not None and enerji >= 0 for enerji in faz_enerjileri)):
-            toplam_enerji = sum(faz_enerjileri)
-            if toplam_enerji > 0:
-                enerji_endeksleri[kayit["konfigurasyon_id"]] = kayit["su_kutlesi_kg"] * 20.0 / toplam_enerji
+        toplam_enerji = kayit["gercek_toplam_enerji_Wh"]
+        if kayit["seyir_uygun"] and kayit["su_kutlesi_kg"] > 0 and toplam_enerji is not None and toplam_enerji > 0:
+            enerji_endeksleri[kayit["konfigurasyon_id"]] = kayit["su_kutlesi_kg"] * 20.0 / toplam_enerji
 
     en_iyi_endeks = max(enerji_endeksleri.values(), default=0.0)
     for kayit in birlestirilmis:
