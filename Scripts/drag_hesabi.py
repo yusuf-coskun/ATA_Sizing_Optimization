@@ -33,6 +33,7 @@ except Exception:
     kb = None
 
 import lifting_line_cozucu as llt
+from llt_csv_okuyucu import kanat_cdi_hesapla
 
 AIRFOIL_KLASORU = (
     PROJE_KLASORU / "airfoils"
@@ -374,6 +375,8 @@ def grubu_hesapla_ve_kaydet(
 
         if flapli_mi:
             llt_veri = llt.flapli_kanat_coz_re(kanat_profil, flap_profil, AR_w, oran_flap, Re_w)
+            if not llt_veri.get("cdi_inv_curve"):
+                raise ValueError(f"{kanat_profil}: flapli LLT CDi_inv egrisi eksik (Re={Re_w:g}).")
         else:
             llt_veri = llt.flapsiz_kanat_coz_re(kanat_profil, AR_w, Re_w)
 
@@ -384,7 +387,7 @@ def grubu_hesapla_ve_kaydet(
         CL_max_3d = llt_veri["CL_max_3d_tahmini"]
         curve = llt_veri["curve"]
 
-        CDi_seyir = (CL_seyir ** 2) / (math.pi * AR_w * e_oswald)
+        CDi_seyir, cdi_modeli = kanat_cdi_hesapla(llt_veri, CL_seyir, llt.SEYIR_ALPHA_DEG, AR_w, 1.0)
         CD_0 = vsp["CD0_0"]
         CD_seyir_toplam = CD_0 + CDi_seyir
         L_D_seyir_toplam = CL_seyir / CD_seyir_toplam if CD_seyir_toplam > 0 else np.nan
@@ -414,6 +417,7 @@ def grubu_hesapla_ve_kaydet(
             "alpha_L0_deg": alpha_L0_deg,
             "e_oswald": e_oswald,
             "CL_max_3d_tahmini": CL_max_3d,
+            "CDi_modeli": cdi_modeli,
         }
 
         ozet_satirlari.append({
@@ -427,7 +431,7 @@ def grubu_hesapla_ve_kaydet(
 
         for alfa_deg in alfa_dizisi:
             cl_alfa = curve[float(alfa_deg)]
-            cd_i_alfa = (cl_alfa ** 2) / (math.pi * AR_w * e_oswald)
+            cd_i_alfa, _ = kanat_cdi_hesapla(llt_veri, cl_alfa, float(alfa_deg), AR_w, 1.0)
             cd_toplam_alfa = CD_0 + cd_i_alfa
             l_d_alfa = cl_alfa / cd_toplam_alfa if cd_toplam_alfa > 0 else np.nan
 

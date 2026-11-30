@@ -18,10 +18,11 @@ import json
 import math
 import shutil
 import sys
+from collections import Counter
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
@@ -56,6 +57,31 @@ KULLANILABILIR_MAH = BATARYA_KAPASITE_MAH * (1.0 - INIS_REZERV_ORANI)  # 9600.0 
 MAX_GOREV_SURESI_SN = 600.0  # 10 dakika
 # kalkis_hesabi.py ile aynı sınır. Hız sütunu metre/saniye cinsindedir.
 MAX_AIRSPEED_40KTS_MS = 40.0 * 0.514444
+
+GOREV_UYGUNLUK_SIRASI = {"uygun": 0, "kosullu": 1, "veri_eksik": 2, "uygunsuz": 3}
+FAZ_KISIT_IHLALLERI = {
+    "uygunsuz", "mtom_10kg_asimi", "boyut_4m_asimi", "hiz_40kts_asimi",
+    "itki_yetersiz", "itki_yetersiz_kalkamaz", "cl_araligi_disinda",
+    "yavaslama_yetersiz_duramaz",
+}
+
+
+def uygunluk_durumlarini_birlestir(durumlar: Iterable[str]) -> str:
+    """Bilinen kısıt ihlali, eksik veri ve model varsayımından önce gelir."""
+    return max(durumlar, key=GOREV_UYGUNLUK_SIRASI.__getitem__)
+
+
+def uygunluk_sayim_metni(satirlar: Iterable[Dict[str, Any]], alan: str) -> str:
+    sayilar = Counter(satir[alan] for satir in satirlar)
+    return ", ".join(f"{durum}={sayilar[durum]}" for durum in GOREV_UYGUNLUK_SIRASI)
+
+
+def _faz_uygunlugu(kod: str, kabul: bool, veri_tam: bool, kosullu: bool = False) -> str:
+    if kod in FAZ_KISIT_IHLALLERI:
+        return "uygunsuz"
+    if not kabul or not veri_tam:
+        return "veri_eksik"
+    return "kosullu" if kosullu else "uygun"
 
 
 FAZ_DOSYALARI = {
@@ -209,11 +235,13 @@ def csv_oku(yol: Path) -> List[Dict[str, str]]:
         return [dict(row) for row in reader]
 
 
-def csv_yaz(satirlar: List[Dict[str, Any]], yol: Path) -> None:
+def csv_yaz(satirlar: List[Dict[str, Any]], yol: Path, *, bos_sutunlar: Iterable[str] = ()) -> None:
     """UTF-8-SIG kodlamasıyla CSV dosyası yazar."""
     yol.parent.mkdir(parents=True, exist_ok=True)
     if not satirlar:
-        yol.write_text("", encoding="utf-8-sig")
+        with yol.open("w", encoding="utf-8-sig", newline="") as f:
+            if bos_sutunlar:
+                csv.DictWriter(f, fieldnames=list(bos_sutunlar)).writeheader()
         return
 
     alanlar: List[str] = []
@@ -535,29 +563,28 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
         }
         eksik_kalkis_alanlari = [ad for ad, deger in kalkis_olcumleri.items() if deger is None]
 
-        tirmanis_sure_s = sayi_al(tirmanis, "sure_s", varsayilan=sayi_al(seyir, "tirmanis_sure_sn", varsayilan=0.0))
+        tirmanis_sure_s = sayi_al(tirmanis, "sure_s", varsayilan=sayi_al(seyir, "tirmanis_sure_sn"))
         tirmanis_mah = sayi_al(tirmanis, "tuketim_mAh")
         tirmanis_wh = sayi_al(tirmanis, "enerji_Wh")
 
-        seyir_nav_sure_s = sayi_al(seyir, "navigasyon_suresi_sn", varsayilan=0.0)
+        seyir_nav_sure_s = sayi_al(seyir, "navigasyon_suresi_sn")
         seyir_mah = sayi_al(seyir, "seyir_tuketim_mah")
         seyir_wh = sayi_al(seyir, "seyir_enerji_Wh")
         inis_ek_butce_mah = args.inis_ek_butce_mah
         if inis_ek_butce_mah is None:
             inis_ek_butce_mah = sayi_al(seyir, "inis_yaklasma_ek_butce_mah")
 
-        dalis_sure_s = sayi_al(yuk, "dalis_sure_s", varsayilan=0.0)
-        birakma_sure_s = sayi_al(yuk, "birakma_sure_s", varsayilan=0.0)
-        yuk_tirmanis_sure_s = sayi_al(yuk, "tirmanis_sure_s", varsayilan=0.0)
-        yuk_toplam_sure_s = sayi_al(
-            yuk,
-            "sure_s",
-            varsayilan=(dalis_sure_s or 0.0) + (birakma_sure_s or 0.0) + (yuk_tirmanis_sure_s or 0.0),
-        )
+        yuk_toplam_sure_s = sayi_al(yuk, "sure_s")
+        if yuk_toplam_sure_s is None:
+            yuk_alt_sureleri = [sayi_al(yuk, alan) for alan in ("dalis_sure_s", "birakma_sure_s", "tirmanis_sure_s")]
+            if all(sure is not None and sure >= 0.0 for sure in yuk_alt_sureleri):
+                yuk_toplam_sure_s = sum(yuk_alt_sureleri)
         yuk_durum = metin_al(yuk, "durum", varsayilan="eksik")
         yuk_durum_duz = yuk_durum.lower()
         yuk_durum_kabul = yuk_durum_duz in ("uygun", "model_kapsaminda_hesaplandi", "kosullu_tahmin")
-        yuk_kosullu = yuk_durum_duz == "kosullu_tahmin"
+        yuk_kosullu = yuk_durum_duz == "kosullu_tahmin" or any(
+            bool_al(yuk, alan) for alan in ("tahmini_guc", "dalis_frenleme_kosullu")
+        )
         yuk_mah = sayi_al(yuk, "tuketim_mAh")
         yuk_wh = sayi_al(yuk, "enerji_Wh")
         # Eski "uygun" kayıtlarında tamlık bayrağı yoksa iki toplamın varlığına bakılır.
@@ -571,15 +598,15 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
         if not yuk_enerji_tam:
             yuk_mah = yuk_wh = None
 
-        inis_sure_s = sayi_al(inis, "sure_inis_kriter_s", "sure_inis_ort_ivme_s", varsayilan=0.0)
+        inis_sure_s = sayi_al(inis, "sure_inis_kriter_s", "sure_inis_ort_ivme_s")
         inis_mesafe_m = sayi_al(inis, "S_G_inis_kriter_m", "S_G_inis_ort_ivme_m")
 
-        gercek_toplam_sure_sn = None
-        if kalkis_sure_s is not None:
-            gercek_toplam_sure_sn = round(
-                kalkis_sure_s + tirmanis_sure_s + seyir_nav_sure_s + yuk_toplam_sure_s + inis_sure_s,
-                3,
-            )
+        faz_sureleri = {
+            "kalkis": kalkis_sure_s, "tirmanis": tirmanis_sure_s, "seyir": seyir_nav_sure_s,
+            "yuk_birakma": yuk_toplam_sure_s, "inis": inis_sure_s,
+        }
+        eksik_sure_fazlari = [faz for faz, sure in faz_sureleri.items() if sure is None or sure < 0.0]
+        gercek_toplam_sure_sn = None if eksik_sure_fazlari else round(sum(faz_sureleri.values()), 3)
 
         faz_enerjileri = {
             "kalkis": (kalkis_mah, kalkis_wh),
@@ -678,12 +705,17 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
             uygunsuzluklar.append("yuk_birakma:enerji_verisi_eksik")
 
         inis_durum = metin_al(inis, "durum", varsayilan="eksik")
+        inis_durum_kodu = inis_durum.lower()
         inis_20m = bool_al(inis, "inis_20m_basarili", varsayilan=False)
+        inis_mesafesi_var = inis_mesafe_m is not None and inis_mesafe_m >= 0.0
+        inis_ihlali = args.inis_20m_zorunlu and (
+            inis_durum_kodu == "mesafe_asimi_20m" or (inis_mesafesi_var and inis_mesafe_m > 20.0)
+        )
         if args.inis_20m_zorunlu:
-            inis_uygun = (inis is not None) and (inis_durum.lower() == "uygun") and inis_20m
+            inis_uygun = inis_durum_kodu == "uygun" and inis_20m and inis_mesafesi_var and not inis_ihlali
         else:
             # 20m aşımı olan uçaklar sert kuralları (10kg, 4m, 40kts) ihlal etmiyorsa 40 puan alır
-            inis_uygun = (inis is not None) and (inis_durum.lower() in ("uygun", "mesafe_asimi_20m"))
+            inis_uygun = inis_durum_kodu in ("uygun", "mesafe_asimi_20m")
         if not inis_uygun:
             uygunsuzluklar.append(f"inis:{inis_durum}")
 
@@ -703,18 +735,62 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
             batarya_uygun = True
 
         sure_uygun = gercek_toplam_sure_sn is not None and gercek_toplam_sure_sn <= MAX_GOREV_SURESI_SN
-        if gercek_toplam_sure_sn is not None and not sure_uygun:
+        if eksik_sure_fazlari:
+            uygunsuzluklar.append("sure_verisi_eksik_veya_gecersiz:" + ",".join(eksik_sure_fazlari))
+        elif not sure_uygun:
             uygunsuzluklar.append("gorev_suresi_600s_asimi")
 
-        tum_fazlar_uygun = (
-            kalkis_uygun
-            and tirmanis_uygun
-            and seyir_feasible
-            and yuk_uygun
-            and inis_uygun
-            and batarya_uygun
-            and sure_uygun
+        eksik_fazlar = set(eksik_sure_fazlari + eksik_enerji_fazlari)
+        kalkis_ihlali = (
+            FAZ_KISIT_IHLALLERI.intersection((kalkis_durum_kodu, kalkis_m2_durum_kodu))
+            or kalkis_sorunu in ("kalkis:hiz_40kts_asimi", "kalkis_20m_asimi")
         )
+        seyir_nedenleri = {neden.strip() for neden in seyir_neden.lower().split(";") if neden.strip()}
+        seyir_verisi_tam = "seyir" not in eksik_fazlar
+        seyir_veri_hatasi = bool(seyir_nedenleri.intersection({
+            "aday_veri_hatasi", "faz_verisi_eksik", "gecersiz_enerji_endeksi",
+            "yuklu_lineer_aci_araligi", "bos_lineer_aci_araligi",
+        }))
+        eski_acik_ret = (
+            not seyir_nedenleri and seyir_verisi_tam
+            and metin_al(seyir, "feasible").lower() in ("false", "0", "hayir", "no")
+        )
+        seyir_ihlali = not seyir_feasible and not seyir_veri_hatasi and (
+            eski_acik_ret or bool(seyir_nedenleri.intersection({
+                "yuklu_stall", "bos_stall", "yuklu_itki", "bos_itki", "sure", "batarya", "uygunsuz",
+            }))
+        )
+        seyir_durum = _faz_uygunlugu(
+            "uygunsuz" if seyir_ihlali else "", seyir_feasible, seyir_verisi_tam and not seyir_veri_hatasi,
+        )
+        yuk_kodlari = {yuk_durum_duz}
+        for alan in ("dalis_durum", "birakma_durum", "tirmanis_durum"):
+            yuk_kodlari.update(metin_al(yuk, alan).lower().split("|"))
+        faz_durumlari = {
+            "kalkis": _faz_uygunlugu(
+                "uygunsuz" if kalkis_ihlali else "", kalkis_uygun, "kalkis" not in eksik_fazlar,
+                kalkis_durum_kodu == "kismi_sonuc_m1_hesaplanamadi",
+            ),
+            "tirmanis": _faz_uygunlugu(tirmanis_durum.lower(), tirmanis_uygun, "tirmanis" not in eksik_fazlar),
+            "seyir": seyir_durum,
+            "yuk_birakma": _faz_uygunlugu(
+                "uygunsuz" if FAZ_KISIT_IHLALLERI & yuk_kodlari else yuk_durum_duz,
+                yuk_uygun, "yuk_birakma" not in eksik_fazlar, yuk_kosullu,
+            ),
+            "inis": _faz_uygunlugu(
+                "uygunsuz" if inis_ihlali else inis_durum_kodu, inis_uygun,
+                "inis" not in eksik_fazlar and inis_mesafesi_var,
+            ),
+            "batarya": _faz_uygunlugu(
+                "uygunsuz" if batarya_durum == "uygun_degil" else "", batarya_uygun,
+                gercek_toplam_tuketim_mah is not None, yuk_kosullu,
+            ),
+            "sure": _faz_uygunlugu(
+                "uygunsuz" if gercek_toplam_sure_sn is not None and not sure_uygun else "",
+                sure_uygun, not eksik_sure_fazlari,
+            ),
+        }
+        gorev_durumu = uygunluk_durumlarini_birlestir(faz_durumlari.values())
 
         kayit: Dict[str, Any] = {
             "sira": 0,
@@ -736,17 +812,24 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
             "toplam_kutle_kg": toplam_kutle_kg,
             "su_kutle_orani": sayi_al(seyir, "su_kutle_orani"),
             # Fizibilite Özeti
-            "tum_fazlar_uygun": tum_fazlar_uygun,
-            "kalkis_uygun": kalkis_uygun,
+            "gorev_uygunluk_durumu": gorev_durumu,
+            "tum_fazlar_uygun": gorev_durumu == "uygun",
+            "kalkis_20m_zorunlu": args.kalkis_20m_zorunlu,
+            "inis_20m_zorunlu": args.inis_20m_zorunlu,
+            **{f"{faz}_uygunluk_durumu": durum for faz, durum in faz_durumlari.items()},
+            "kosullu_fazlar": ",".join(faz for faz, durum in faz_durumlari.items() if durum == "kosullu"),
+            "verisi_eksik_fazlar": ",".join(faz for faz, durum in faz_durumlari.items() if durum == "veri_eksik"),
+            "kalkis_uygun": faz_durumlari["kalkis"] == "uygun",
             "kalkis_durum": kalkis_durum,
             "kalkis_M1_durum": kalkis_m1_durum,
             "kalkis_M2_durum": kalkis_m2_durum,
-            "tirmanis_uygun": tirmanis_uygun,
+            "tirmanis_uygun": faz_durumlari["tirmanis"] == "uygun",
             "tirmanis_durum": tirmanis_durum,
             "seyir_uygun": seyir_feasible,
-            "yuk_birakma_uygun": yuk_uygun,
+            "yuk_birakma_uygun": faz_durumlari["yuk_birakma"] == "uygun",
             "yuk_birakma_durum": yuk_durum,
-            "inis_uygun": inis_uygun,
+            "inis_uygun": faz_durumlari["inis"] == "uygun",
+            "inis_durum": inis_durum,
             "batarya_uygun": batarya_uygun,
             "batarya_durum": batarya_durum,
             "enerji_butcesi_durum": enerji_butcesi_durum,
@@ -819,14 +902,14 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
         )
 
     # Sıralama:
-    # 1) Tüm fazları uygun olanlar önce (tum_fazlar_uygun == True)
+    # 1) Görev uygunluk durumu
     # 2) Seçilen sıralama ölçütüne göre toplam puan (azalan)
     # 3) Eşitlik bozucu: tasarım kalkış puanı (azalan), toplam enerji Wh (artan), toplam kütle kg (artan)
     puan_anahtari = "mission2_400_puani" if args.siralama_puani == "mission2" else "toplam_performans_puani"
 
     birlestirilmis.sort(
         key=lambda r: (
-            0 if r["tum_fazlar_uygun"] else 1,
+            GOREV_UYGUNLUK_SIRASI[r["gorev_uygunluk_durumu"]],
             -(r[puan_anahtari] or 0.0),
             -(r["tasarim_kalkis_puani_100"] or 0.0),
             r["gercek_toplam_enerji_Wh"] if r["gercek_toplam_enerji_Wh"] is not None else float("inf"),
@@ -913,7 +996,7 @@ def argumanlari_coz(argv: Optional[List[str]] = None) -> argparse.Namespace:
         dest="sadece_uygun",
         action="store_true",
         default=False,
-        help="Etkinleştirilirse VLM ilk N listesine yalnızca tüm fazları uygun (feasible) olan adaylar alınır.",
+        help="VLM listesine yalnızca görev durumu 'uygun' olan adayları alır.",
     )
     parser.add_argument(
         "--kalkis-20m-zorunlu",
@@ -955,14 +1038,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         cikti_yolu = dosya_yolu_coz(args.cikti or kayit.parent / "tum_adaylar_siralama.csv")
         vlm_cikti_yolu = dosya_yolu_coz(args.vlm_cikti or kayit.parent / "vlm_ilk_500_aday.csv")
         csv_yaz(tum_sirali, cikti_yolu)
-        csv_yaz(vlm_ilk_n, vlm_cikti_yolu)
+        bos_vlm_sutunlari = [*tum_sirali[0], "vlm_sira"] if tum_sirali else ()
+        csv_yaz(vlm_ilk_n, vlm_cikti_yolu, bos_sutunlar=bos_vlm_sutunlari)
     except (ValueError, OSError, csv.Error) as exc:
         print(f"HATA: {exc}", file=sys.stderr)
         return 2
 
-    uygun_sayisi = sum(1 for r in tum_sirali if r["tum_fazlar_uygun"])
     print(f"Toplam değerlendirilen konfigürasyon : {len(tum_sirali)}")
-    print(f"Tüm fazları uygun (feasible) aday    : {uygun_sayisi}")
+    print(f"Görev uygunluğu                     : {uygunluk_sayim_metni(tum_sirali, 'gorev_uygunluk_durumu')}")
     print(f"Genel sıralama çıktısı               : {cikti_yolu}")
     print(f"VLM ilk {len(vlm_ilk_n)} aday çıktısı              : {vlm_cikti_yolu}")
 
@@ -977,6 +1060,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(
             "\nEn İyi 1. Aday Özeti:\n"
             f"  konfigurasyon_id        : {en_iyi['konfigurasyon_id']}\n"
+            f"  görev uygunluğu         : {en_iyi['gorev_uygunluk_durumu']}\n"
             f"  kanat_airfoil / pervane : {en_iyi['kanat_airfoil']} / {en_iyi['pervane']}\n"
             f"  toplam_performans_puani : {en_iyi['toplam_performans_puani']} "
             f"(Kalkış: {en_iyi['resmi_kalkis_puani_60']}, Nav: {en_iyi['puan_navigasyon_140']}, "

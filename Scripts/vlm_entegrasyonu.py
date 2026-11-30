@@ -58,6 +58,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from aday_siralama import (
     BATARYA_KAPASITE_MAH,
+    GOREV_UYGUNLUK_SIRASI,
     KULLANILABILIR_MAH,
     MAX_GOREV_SURESI_SN,
     adaylari_degerlendir_ve_sirala,
@@ -74,7 +75,10 @@ from aday_siralama import (
     inis_butcesi_argumani,
     metin_al as _ham_metin_al,
     sayi_al as _ham_sayi_al,
+    uygunluk_durumlarini_birlestir,
+    uygunluk_sayim_metni,
 )
+from llt_csv_okuyucu import ESKI_LLT_CDI_ALANLARI, VLM_AERO_MODELI, VLM_CDI_MODELI, VLM_CDI_BIRLESIK, cdi_cl_e
 
 # [DEĞİŞİKLİK 2026-11-18 | Görev A] Yeni VSPAERO modülü (OpenVSP Python API ile).
 # Eski elle yazılan .vspaero akışının yerine geçti; ayrıntılar vspaero_cozucu.py başında.
@@ -403,33 +407,51 @@ def numpy_3d_vlm_coz(
     y_centers_wing = 0.5 * (y_edges[:-1] + y_edges[1:])
     theta_wing = np.arccos(np.clip((2.0 * y_centers_wing) / b_w, -0.9999, 0.9999))
 
-    alphas_deg: List[float] = []
-    cls_wing: List[float] = []
     e_noktalari: List[Tuple[float, float]] = []
     peak_ratios: List[float] = []
-    strip_limit_ratios: List[float] = []
-
     cl_max_2d_strip = np.where(strip_is_flapped, cl_max_flap_kesit, float(cl_max_2d))
+    if np.any(~np.isfinite(cl_max_2d_strip)) or np.any(cl_max_2d_strip <= 0.0):
+        raise ValueError("NumPy VLM için kesit CLmax değerleri sonlu ve pozitif olmalı.")
 
+    # Aynı etki matrisi için gamma(α) = gamma_cos·cos(α) + gamma_sin·sin(α).
+    rhs_basis = -normals[:, [0, 2]]
+    try:
+        gamma_basis = np.linalg.solve(aic, rhs_basis)
+    except np.linalg.LinAlgError:
+        gamma_basis, _, _, _ = np.linalg.lstsq(aic, rhs_basis, rcond=None)
+    gamma_strip_basis = np.zeros((n_span_even, 2), dtype=float)
+    np.add.at(gamma_strip_basis, span_idx_arr[is_wing_arr], gamma_basis[is_wing_arr])
+
+    # Her şerit için pozitif eğimli ilk cl(alpha) = clmax kesişimini bul.
+    cl_cos, cl_sin = ((2.0 / c_w) * gamma_strip_basis).T
+    genlik = np.hypot(cl_cos, cl_sin)
+    erisilebilir = genlik >= cl_max_2d_strip
+    stall_acilari = np.full(n_span_even, np.inf)
+    stall_acilari[erisilebilir] = (
+        np.arcsin(cl_max_2d_strip[erisilebilir] / genlik[erisilebilir])
+        - np.arctan2(cl_cos[erisilebilir], cl_sin[erisilebilir])
+    )
+    stall_acilari[np.abs(stall_acilari) > math.pi / 2] = np.inf
+    kritik_serit = int(np.argmin(stall_acilari))
+    stall_rad = float(stall_acilari[kritik_serit])
+    if not math.isfinite(stall_rad):
+        raise ValueError("NumPy VLM: ileri uçuş açılarında kesit CLmax sınırına ulaşılamadı.")
+    stall_gamma = gamma_strip_basis @ [math.cos(stall_rad), math.sin(stall_rad)]
+    cl_max_3d_vlm = float((2.0 / s_w) * (stall_gamma @ dy_wing))
+    if not math.isfinite(cl_max_3d_vlm) or cl_max_3d_vlm <= 0.0:
+        raise ValueError("NumPy VLM: ilk kesit stallında pozitif kanat CLmax bulunamadı.")
+
+    cl_w_cos, cl_w_sin = ((2.0 / s_w) * (dy_wing @ gamma_strip_basis)).tolist()
+    slope_per_deg = math.hypot(cl_w_cos, cl_w_sin) * math.pi / 180.0
+    alpha_l0_vlm = math.degrees(math.atan2(-cl_w_cos, cl_w_sin))
+    alphas_arr = np.asarray(alpha_list_deg, dtype=float)
+    if not np.all(np.isfinite(alphas_arr)) or len(np.unique(alphas_arr)) < 2:
+        raise ValueError("NumPy VLM Oswald hesabı için en az iki farklı sonlu hücum açısı gerekli.")
     for alpha_deg in alpha_list_deg:
         alpha_rad = math.radians(float(alpha_deg))
-        u_inf = np.array([math.cos(alpha_rad), 0.0, math.sin(alpha_rad)], dtype=float)
-        rhs = -np.sum(normals * u_inf[None, :], axis=-1)
-
-        try:
-            gamma = np.linalg.solve(aic, rhs)
-        except np.linalg.LinAlgError:
-            gamma, _, _, _ = np.linalg.lstsq(aic, rhs, rcond=None)
-
-        gamma_strip = np.zeros(n_span_even, dtype=float)
-        for idx_p in np.where(is_wing_arr)[0]:
-            s_i = span_idx_arr[idx_p]
-            if 0 <= s_i < n_span_even:
-                gamma_strip[s_i] += float(gamma[idx_p])
+        gamma_strip = gamma_strip_basis @ [math.cos(alpha_rad), math.sin(alpha_rad)]
 
         cl_wing = float((2.0 / s_w) * np.sum(gamma_strip * dy_wing))
-        alphas_deg.append(float(alpha_deg))
-        cls_wing.append(cl_wing)
 
         if abs(cl_wing) > 0.08:
             n_harmonics = min(13, n_span_even // 2)
@@ -451,29 +473,11 @@ def numpy_3d_vlm_coz(
             peak_ratio = float(np.max(np.abs(cl_local)) / mean_cl)
             peak_ratios.append(peak_ratio)
 
-            positive_cl = np.maximum(cl_local, 0.0)
-            if cl_wing > 0.15 and np.max(positive_cl) > 1e-5:
-                critical_fraction = float(np.max(positive_cl / np.maximum(cl_max_2d_strip, 0.2)))
-                if critical_fraction > 1e-6:
-                    strip_limit_ratios.append(cl_wing / critical_fraction)
-
-    alphas_arr = np.asarray(alphas_deg, dtype=float)
-    cls_arr = np.asarray(cls_wing, dtype=float)
-    slope_per_deg, intercept = np.polyfit(alphas_arr, cls_arr, 1)
-    slope_per_deg = float(max(slope_per_deg, 1e-4))
-    alpha_l0_vlm = float(-intercept / slope_per_deg)
-
     e_secimi = [e for alfa, e in e_noktalari if 1.5 <= alfa <= 6.5]
     if not e_secimi:
         e_secimi = [e for _, e in e_noktalari]
     e_oswald_vlm = float(np.mean(e_secimi)) if e_secimi else 0.82
     peak_cl_ratio = float(np.mean(peak_ratios)) if peak_ratios else 1.07
-
-    if flap_orani > 1e-4 and strip_limit_ratios:
-        cl_max_3d_vlm = float(np.mean(strip_limit_ratios[-2:]))
-    else:
-        cl_max_eff_2d = flap_orani * cl_max_flap_kesit + (1.0 - flap_orani) * float(cl_max_2d)
-        cl_max_3d_vlm = float(cl_max_eff_2d / max(peak_cl_ratio, 1.02))
 
     return {
         "cozucu": "numpy_3d_vlm",
@@ -482,6 +486,13 @@ def numpy_3d_vlm_coz(
         "alpha_L0_deg": round(alpha_l0_vlm, 4),
         "e_oswald": round(e_oswald_vlm, 5),
         "CL_max_3d_tahmini": round(cl_max_3d_vlm, 5),
+        "CL_max_kaynak": "numpy_vlm_ilk_kesit_stall_tahmini",
+        "alpha_stall_VLM_deg": round(math.degrees(stall_rad), 6),
+        "CL_VLM_cos_alpha": cl_w_cos,
+        "CL_VLM_sin_alpha": cl_w_sin,
+        "stall_kritik_y_m": round(float(y_centers_wing[kritik_serit]), 6),
+        "stall_kritik_CL_kesit": float(cl_max_2d_strip[kritik_serit]),
+        "stall_kritik_kesit_flapli": bool(strip_is_flapped[kritik_serit]),
         "peak_cl_ratio": round(peak_cl_ratio, 4),
         "flap_aciklik_orani": round(flap_orani, 4),
     }
@@ -688,7 +699,7 @@ def vspaero_cli_coz(
         mesaj = f"{geo_etiket}: {type(exc).__name__}: {exc}"
         VSPAERO_HATALARI.append(mesaj)
         print(f"[VSPAERO-HATA] {mesaj}")
-        if VSPAERO_ZORUNLU:
+        if VSPAERO_ZORUNLU or VSPAERO_KUYRUK_DAHIL:
             raise
         print("[VSPAERO-HATA] Bu geometri için NumPy VLM yedeğine geçiliyor (sonuçta 'cozucu' sütununa bakın).")
         sonuc = numpy_3d_vlm_coz(
@@ -826,6 +837,7 @@ _GEOMETRI_OLCULERI = {
     "c_VT_m": ("c_root_VT_m", "c_VT_m"),
     "b_flap_m": ("b_flap_m",),
     "flap_aciklik_orani": ("flap_aciklik_orani",),
+    "flap_ic_y_m": ("flap_ic_y_m", "flap_ic_y"),
 }
 _GEOMETRI_PROFILLERI = ("kuyruk_airfoil", "flap_airfoil")
 
@@ -1062,6 +1074,16 @@ def _re_vlm_sonucu(vlm: Dict[str, Any], re: float, flapli_mi: bool) -> Dict[str,
     for k, v in dugumler[ust].items():
         if k in sonuc and isinstance(v, (float, int)) and not isinstance(v, bool) and isinstance(sonuc[k], (float, int)):
             sonuc[k] = float(sonuc[k]) + oran * (float(v) - float(sonuc[k]))
+    if bool(dugumler[alt].get("kuyruk_dahil")) != bool(dugumler[ust].get("kuyruk_dahil")):
+        raise ValueError("VLM Reynolds komşularının kuvvet kapsamı aynı olmalı.")
+    if sonuc.get("kuyruk_dahil"):
+        if any(dugumler[alt][alan] != dugumler[ust][alan] for alan in ("polar_alfa", "HT_oturma_deg", "govde_dahil")):
+            raise ValueError("Birleşik VLM Reynolds komşularının açıları ve geometrisi aynı olmalı.")
+        for alan in BIRLESIK_POLAR_ALANLARI:
+            a, b = (np.asarray(v[alan].split(";"), dtype=float) for v in (dugumler[alt], dugumler[ust]))
+            if a.shape != b.shape:
+                raise ValueError(f"Birleşik VLM Reynolds veri boyutu uyumsuz: {alan}")
+            sonuc[alan] = ";".join(f"{x:.10g}" for x in (1.0 - oran) * a + oran * b)
     sonuc["csv_polar_kaynagi"] = _csv_polar_kaynak_bilgisi(dugumler[alt], dugumler[ust], oran)
     return sonuc
 
@@ -1164,7 +1186,12 @@ def ilk_500_aday_vlm_analizi(
             b_ht * c_ht, olculer["S_HT_m2"], rel_tol=1e-5, abs_tol=6e-6,
         ):
             raise ValueError(f"Yatay kuyruk alanı açıklık ve veterle uyuşmuyor: {key}.")
-        geometri_id = hashlib.sha256(repr(key).encode("utf-8")).hexdigest()[:16]
+        govde_ayarlari = tuple(sorted((VSPAERO_GOVDE or {}).items())) if motor == "vspaero" else ()
+        geometri_kapsami = (key, govde_ayarlari, motor == "vspaero" and VSPAERO_KUYRUK_DAHIL)
+        geometri_id = hashlib.sha256(repr(geometri_kapsami).encode("utf-8")).hexdigest()[:16]
+        # Tüketiciler ayrı LLT kuyruğu kullandığında çözülen kanat da ayrı olmalı.
+        birlesik_kuyruk = motor == "vspaero" and VSPAERO_KUYRUK_DAHIL
+        cozum_b_ht, cozum_c_ht, cozum_tail_arm = (b_ht, c_ht, tail_arm) if birlesik_kuyruk else (0.0, 0.0, 0.0)
         ek_geometri = {
             "profil": profil,
             "flap_profil": flap_profil,
@@ -1188,12 +1215,12 @@ def ilk_500_aday_vlm_analizi(
                 raise ValueError(f"Temiz 2B polar eksik: {profil}, Re={re}")
             pol = temiz_polar[re]
             hesap = _secilen_vlm_cozucu_cagir(
-                motor=motor, b_w=b_w, c_w=c_w, s_w=s_w, b_ht=b_ht, c_ht=c_ht,
-                tail_arm=tail_arm, alpha_l0_2d_deg=float(pol["alpha_L0_deg"]),
+                motor=motor, b_w=b_w, c_w=c_w, s_w=s_w, b_ht=cozum_b_ht, c_ht=cozum_c_ht,
+                tail_arm=cozum_tail_arm, alpha_l0_2d_deg=float(pol["alpha_L0_deg"]),
                 cl_max_2d=float(pol["cl_max_2d"]), n_span=n_span, n_chord=n_chord,
                 flap_aciklik_orani=0.0, ek_geometri=ek_geometri,
             )
-            if str(hesap.get("cozucu", "")).startswith("vspaero"):
+            if str(hesap.get("cozucu", "")).startswith("vspaero") and not birlesik_kuyruk:
                 # VSPAERO sürtünmesizdir; polar kaynaklı α0 farkını aynı sabit
                 # referans Re'deki geometrik çözüme ekle.
                 hesap["alpha_L0_deg"] = float(hesap["alpha_L0_deg"]) + (
@@ -1211,14 +1238,14 @@ def ilk_500_aday_vlm_analizi(
                 raise ValueError(f"Flaplı/temiz 2B polar eksik: {profil}, {flap_profil}, Re={re}")
             pol, fpol = temiz_polar[re], flap_polar[re]
             hesap = _secilen_vlm_cozucu_cagir(
-                motor=motor, b_w=b_w, c_w=c_w, s_w=s_w, b_ht=b_ht, c_ht=c_ht,
-                tail_arm=tail_arm, alpha_l0_2d_deg=float(pol["alpha_L0_deg"]),
+                motor=motor, b_w=b_w, c_w=c_w, s_w=s_w, b_ht=cozum_b_ht, c_ht=cozum_c_ht,
+                tail_arm=cozum_tail_arm, alpha_l0_2d_deg=float(pol["alpha_L0_deg"]),
                 cl_max_2d=float(pol["cl_max_2d"]), n_span=n_span, n_chord=n_chord,
                 flap_aciklik_orani=oran_flap,
                 alpha_l0_flap_2d_deg=float(fpol["alpha_L0_deg"]),
                 cl_max_flap_2d=float(fpol["cl_max_2d"]), ek_geometri=ek_geometri,
             )
-            if str(hesap.get("cozucu", "")).startswith("vspaero"):
+            if str(hesap.get("cozucu", "")).startswith("vspaero") and not birlesik_kuyruk:
                 temiz_kayma = float(pol["alpha_L0_deg"]) - float(temiz_polar[flap_polar_ref]["alpha_L0_deg"])
                 flap_kayma = float(fpol["alpha_L0_deg"]) - float(flap_polar[flap_polar_ref]["alpha_L0_deg"])
                 hesap["alpha_L0_deg"] = float(hesap["alpha_L0_deg"]) + (
@@ -1226,7 +1253,7 @@ def ilk_500_aday_vlm_analizi(
                 )
             ham_a0 = float(hesap["alpha_L0_deg"])
             eta = 1.0
-            if str(hesap.get("cozucu", "")).startswith("vspaero") and oran_flap > 1e-4:
+            if str(hesap.get("cozucu", "")).startswith("vspaero") and oran_flap > 1e-4 and not birlesik_kuyruk:
                 temiz_a0 = float(_re_vlm_sonucu({"re_flapsiz": re_temiz}, re, False)["alpha_L0_deg"])
                 eta = FLAP_VERIMI
                 hesap["alpha_L0_deg"] = temiz_a0 + eta * (ham_a0 - temiz_a0)
@@ -1289,6 +1316,52 @@ def _vlm_geometri_alanlarini_yaz(row: Dict[str, Any], vlm: Dict[str, Any]) -> No
     if "vlm_geometri_id" in vlm:
         row["vlm_geometri_id"] = vlm["vlm_geometri_id"]
         row["tail_arm_m"] = vlm["tail_arm_m"]
+
+
+BIRLESIK_POLAR_ALANLARI = ("polar_CL_toplam", "polar_CDi_toplam", "polar_CL_HT_kanat_ref", "polar_CDi_HT_kanat_ref")
+
+
+@cache
+def _birlesik_polar_oku(alpha_metni: str, *metinler: str) -> np.ndarray:
+    try:
+        polar = np.column_stack([np.asarray(s.split(";"), dtype=float) for s in (alpha_metni, *metinler)])
+    except ValueError as exc:
+        raise ValueError("Birleşik VSPAERO yük eğrilerinin açı ve katsayı sayıları eşleşmiyor.") from exc
+    if len(polar) < 2 or not np.isfinite(polar).all() or not np.all(np.diff(polar[:, 0]) > 0):
+        raise ValueError("Birleşik VSPAERO polarında sonlu ve artan açı dizisi gerekli.")
+    if np.any(polar[:, 2] < -1e-8):
+        raise ValueError("Birleşik VSPAERO toplam indüklenmiş sürüklemesi negatif.")
+    return polar
+
+
+def _birlesik_yukler(vlm: Dict[str, Any], alpha: float) -> Optional[Dict[str, float]]:
+    if not vlm.get("kuyruk_dahil"):
+        return None
+    polar = _birlesik_polar_oku(vlm.get("polar_alfa", ""), *(vlm.get(ad, "") for ad in BIRLESIK_POLAR_ALANLARI))
+    angles = polar[:, 0]
+    if not angles[0] <= alpha <= angles[-1]:
+        return None
+    cl, cdi, cl_ht, cdi_ht = (float(np.interp(alpha, angles, polar[:, i])) for i in range(1, 5))
+    return {"CL_toplam": cl, "CDi_toplam": cdi, "CL_HT_kanat_ref": cl_ht, "CDi_HT_kanat_ref": cdi_ht,
+            "HT_oturma_deg": float(vlm["HT_oturma_deg"])}
+
+
+def _vlm_cdi_modelini_yaz(row: Dict[str, Any], vlm: Dict[str, Any], yukler: Optional[Dict[str, float]]) -> None:
+    for alan in (*ESKI_LLT_CDI_ALANLARI, "CDi_kanat"):
+        row.pop(alan, None)
+    row["aero_modeli"] = VLM_AERO_MODELI
+    kapsam = "kanat_govde" if vlm.get("govde_dahil") else "kanat"
+    row["kuvvet_kapsami"] = f"{kapsam}_ht" if yukler is not None else kapsam
+    row["CDi_modeli"] = VLM_CDI_BIRLESIK if yukler is not None else VLM_CDI_MODELI
+    if yukler is not None:
+        row.update({alan: f"{deger:.12g}" for alan, deger in yukler.items()})
+
+
+def _vlm_llt_cdi_yaz(row: Dict[str, Any], vlm: Dict[str, Any], yukler: Optional[Dict[str, float]]) -> None:
+    _vlm_cdi_modelini_yaz(row, vlm, yukler)
+    cdi = (yukler["CDi_toplam"] - yukler["CDi_HT_kanat_ref"] if yukler is not None
+           else cdi_cl_e(float(row["CL"]), float(row["AR_w"]), float(row["e_oswald"])))
+    row["CDi_kanat"] = f"{cdi:.12g}"
 
 
 def _tek_mod_tablolari_guncelle(
@@ -1377,7 +1450,13 @@ def _tek_mod_tablolari_guncelle(
         clmax = float(vlm[cl_max_key])
         if not all(math.isfinite(x) for x in (alpha, cla, a0, clmax)) or cla <= 0 or clmax <= 0:
             raise ValueError("VLM CL modeli için sonlu, pozitif eğim ve CLmax gerekli.")
-        stall = a0 + clmax / cla
+        stall = float(vlm.get("alpha_stall_VLM_deg", a0 + clmax / cla))
+        if "CL_VLM_cos_alpha" in vlm:
+            alfa_rad = math.radians(alpha)
+            return clmax if alpha >= stall else min(clmax, (
+                float(vlm["CL_VLM_cos_alpha"]) * math.cos(alfa_rad)
+                + float(vlm["CL_VLM_sin_alpha"]) * math.sin(alfa_rad)
+            ))
         linear = cla * (alpha - a0)
         if alpha >= stall:
             return clmax
@@ -1404,18 +1483,36 @@ def _tek_mod_tablolari_guncelle(
     yeni_llt: List[Dict[str, Any]] = []
     guncellenen_llt: List[Tuple[Dict[str, Any], GeometriAnahtari, float]] = []
     egri_indeksi: Dict[GeometriAnahtari, Dict[float, Dict[float, float]]] = {}
-    for row in llt_satirlar:
-        eslesme = eslesme_bul(row)
-        if eslesme is None:
-            if not sadece_vlm_adaylari:
-                yeni_llt.append(dict(row))
-            continue
 
-        g_key, vlm = eslesme
+    def _llt_cikti_noktalari():
+        yayimlanan = set()
+        for row in llt_satirlar:
+            eslesme = eslesme_bul(row)
+            if eslesme is None:
+                if not sadece_vlm_adaylari:
+                    yeni_llt.append(dict(row))
+                continue
+            g_key, model = eslesme
+            re = sayi_al(row, "Re_aday")
+            dugum = _re_vlm_sonucu(model, re, flapli_mi)
+            if not dugum.get("kuyruk_dahil"):
+                yield row, g_key, model, dugum, re
+                continue
+            # Birleşik eğrinin kırılma noktaları VSPAERO açılarıdır.
+            anahtar = _egri_anahtari(row, g_key)
+            if anahtar in yayimlanan:
+                continue
+            yayimlanan.add(anahtar)
+            for alpha in dugum["polar_alfa"].split(";"):
+                yield {**row, "alpha_deg": alpha}, g_key, model, dugum, re
+
+    for row, g_key, model, vlm, re in _llt_cikti_noktalari():
         r_copy = dict(row)
-        _vlm_geometri_alanlarini_yaz(r_copy, vlm)
-        re = sayi_al(row, "Re_aday")
-        vlm = _re_vlm_sonucu(vlm, re, flapli_mi)
+        _vlm_geometri_alanlarini_yaz(r_copy, model)
+        alpha = float(row["alpha_deg"])
+        yukler = _birlesik_yukler(vlm, alpha)
+        if vlm.get("kuyruk_dahil") and yukler is None:
+            continue
         r_copy["e_oswald"] = f"{float(vlm[e_key]):.6f}"
         r_copy["CL_alpha_3d_per_deg"] = f"{float(vlm[cl_alpha_key]):.6f}"
         if "CL_alpha_3d_kanat_per_deg" in r_copy:
@@ -1424,18 +1521,27 @@ def _tek_mod_tablolari_guncelle(
         if "e_oswald_kanat" in r_copy:
             r_copy["e_oswald_kanat"] = r_copy["e_oswald"]
         r_copy["CL_max_3d_tahmini"] = f"{float(vlm[cl_max_key]):.6f}"
-        r_copy["alpha_stall_2d_deg"] = f"{float(vlm[alpha_l0_key]) + float(vlm[cl_max_key]) / float(vlm[cl_alpha_key]):.6f}"
-        r_copy["aero_modeli"] = "vlm_tek_egri_v1"
+        stall_tahmini = float(vlm[alpha_l0_key]) + float(vlm[cl_max_key]) / float(vlm[cl_alpha_key])
+        r_copy["alpha_stall_2d_deg"] = f"{float(vlm.get('alpha_stall_VLM_deg', stall_tahmini)):.6f}"
         r_copy.update(vlm.get("csv_polar_kaynagi", {}))
+        for alan in ("CL_max_kaynak", "alpha_stall_VLM_deg", "CL_VLM_cos_alpha", "CL_VLM_sin_alpha",
+                     "stall_kritik_y_m", "stall_kritik_CL_kesit", "stall_kritik_kesit_flapli"):
+            if alan in vlm:
+                r_copy[alan] = vlm[alan]
         if flapli_mi:
             if "flap_airfoil" not in r_copy or not str(r_copy.get("flap_airfoil", "")).strip():
                 r_copy["flap_airfoil"] = vlm.get("flap_airfoil", f"{g_key[0]}_flap")
             if "b_flap_m" not in r_copy or not str(r_copy.get("b_flap_m", "")).strip():
                 r_copy["b_flap_m"] = f"{float(vlm['b_flap_m']):.4f}"
-        if "CL" in r_copy and str(r_copy["CL"]).strip() != "":
-            r_copy["CL"] = f"{_yeni_cl(sayi_al(r_copy, 'alpha_deg'), vlm, _egri_anahtari(row, g_key)):.6f}"
+            if not str(r_copy.get("flap_aciklik_orani", "")).strip():
+                r_copy["flap_aciklik_orani"] = float(r_copy["b_flap_m"]) / float(row["b_w_m"])
+        if yukler is not None:
+            r_copy["CL"] = f"{yukler['CL_toplam'] - yukler['CL_HT_kanat_ref']:.12g}"
+        else:
+            r_copy["CL"] = f"{_yeni_cl(alpha, vlm, _egri_anahtari(row, g_key)):.6f}"
         for alan in ("CL_flapsiz_kisim", "CL_flapli_kisim", "CL_kanat"):
             r_copy.pop(alan, None)
+        _vlm_llt_cdi_yaz(r_copy, vlm, yukler)
         yeni_llt.append(r_copy)
         guncellenen_llt.append((r_copy, g_key, re))
         if str(r_copy.get("CL", "")).strip():
@@ -1489,8 +1595,12 @@ def _tek_mod_tablolari_guncelle(
         if ar_w <= 0.0:
             ar_w = 6.0
         cd0 = sayi_al(r_copy, "CD_0", "CD0_toplam", varsayilan=0.025)
-        cl_yeni = _polar_cl(g_key, re, sayi_al(row, "alpha_deg"))
-        cdi_yeni = (cl_yeni ** 2) / max(math.pi * ar_w * float(vlm[e_key]), 1e-6)
+        alpha = float(row["alpha_deg"])
+        yukler = _birlesik_yukler(vlm, alpha)
+        if vlm.get("kuyruk_dahil") and yukler is None:
+            continue
+        cl_yeni = yukler["CL_toplam"] if yukler is not None else _polar_cl(g_key, re, alpha)
+        cdi_yeni = yukler["CDi_toplam"] if yukler is not None else cdi_cl_e(cl_yeni, ar_w, float(vlm[e_key]))
         cd_yeni = cd0 + cdi_yeni
         ld_yeni = cl_yeni / max(cd_yeni, 1e-6)
 
@@ -1498,12 +1608,11 @@ def _tek_mod_tablolari_guncelle(
         r_copy["CL_alpha_3d_per_deg"] = f"{float(vlm[cl_alpha_key]):.6f}"
         r_copy["alpha_L0_deg"] = f"{float(vlm[alpha_l0_key]):.4f}"
         r_copy["CL_max_3d_tahmini"] = f"{float(vlm[cl_max_key]):.6f}"
-        r_copy["aero_modeli"] = "vlm_tek_egri_v1"
+        _vlm_cdi_modelini_yaz(r_copy, vlm, yukler)
         r_copy.update(vlm.get("csv_polar_kaynagi", {}))
         if "CL" in r_copy:
             r_copy["CL"] = f"{cl_yeni:.6f}"
-        if "CD_i" in r_copy:
-            r_copy["CD_i"] = f"{cdi_yeni:.6f}"
+        r_copy["CD_i"] = f"{cdi_yeni:.12g}"
         if "CD" in r_copy:
             r_copy["CD"] = f"{cd_yeni:.6f}"
         if "L_D" in r_copy:
@@ -1528,10 +1637,13 @@ def _tek_mod_tablolari_guncelle(
             ar_w = 6.0
         cd0 = sayi_al(r_copy, "CD_0_seyir", "CD0_toplam", "CD_0", varsayilan=0.025)
         # CL_seyir, drag özetinin Reynolds sayısında 0° referans değeridir.
-        cl_seyir = _polar_cl(g_key, re, SEYIR_ALPHA_DEG)
-        if cl_seyir > float(vlm[cl_max_key]) + 1e-6:
+        yukler = _birlesik_yukler(vlm, SEYIR_ALPHA_DEG)
+        if vlm.get("kuyruk_dahil") and yukler is None:
+            raise ValueError("Birleşik VSPAERO açılarında seyir referansı bulunamadı.")
+        cl_seyir = yukler["CL_toplam"] if yukler is not None else _polar_cl(g_key, re, SEYIR_ALPHA_DEG)
+        if yukler is None and cl_seyir > float(vlm[cl_max_key]) + 1e-6:
             raise ValueError(f"0° referans CL, VLM CLmax sınırını aşıyor: {g_key}")
-        cdi_seyir = (cl_seyir ** 2) / max(math.pi * ar_w * float(vlm[e_key]), 1e-6)
+        cdi_seyir = yukler["CDi_toplam"] if yukler is not None else cdi_cl_e(cl_seyir, ar_w, float(vlm[e_key]))
         cd_seyir = cd0 + cdi_seyir
         ld_seyir = cl_seyir / max(cd_seyir, 1e-6)
 
@@ -1539,11 +1651,10 @@ def _tek_mod_tablolari_guncelle(
         r_copy["CL_alpha_3d_per_deg"] = f"{float(vlm[cl_alpha_key]):.6f}"
         r_copy["alpha_L0_deg"] = f"{float(vlm[alpha_l0_key]):.4f}"
         r_copy["CL_max_3d_tahmini"] = f"{float(vlm[cl_max_key]):.6f}"
-        r_copy["aero_modeli"] = "vlm_tek_egri_v1"
+        _vlm_cdi_modelini_yaz(r_copy, vlm, yukler)
         r_copy.update(vlm.get("csv_polar_kaynagi", {}))
         r_copy["CL_seyir"] = f"{cl_seyir:.6f}"
-        if "CD_i_seyir" in r_copy:
-            r_copy["CD_i_seyir"] = f"{cdi_seyir:.6f}"
+        r_copy["CD_i_seyir"] = f"{cdi_seyir:.12g}"
         if "CD_seyir" in r_copy:
             r_copy["CD_seyir"] = f"{cd_seyir:.6f}"
         if "L_D_seyir" in r_copy:
@@ -1551,52 +1662,6 @@ def _tek_mod_tablolari_guncelle(
         yeni_drag_ozet.append(r_copy)
 
     return yeni_llt, yeni_drag_polar, yeni_drag_ozet
-
-
-def _flapsizdan_flapli_llt_olustur(
-    llt_flapsiz_satirlar: List[Dict[str, Any]],
-    vlm_haritasi: Dict[GeometriAnahtari, Dict[str, Any]],
-) -> List[Dict[str, Any]]:
-    """
-    Diskte `llt_flapli_coklu_re.csv` bulunmadığında veya eksik olduğunda,
-    flapsız LLT satırlarını `llt_csv_okuyucu.LLTTable(flapped=True)` formatına
-    (`kanat_airfoil=<airfoil>`, `flap_airfoil=<airfoil>_flap`, `b_flap_m`) ve
-    flaplı VLM katsayılarına dönüştürür.
-    """
-    uretilen: List[Dict[str, Any]] = []
-    for row in llt_flapsiz_satirlar:
-        vlm = _vlm_eslesmesi_bul(vlm_haritasi, row)
-        if vlm is None:
-            continue
-        r_copy = dict(row)
-        _vlm_geometri_alanlarini_yaz(r_copy, vlm)
-        vlm = _re_vlm_sonucu(vlm, sayi_al(row, "Re_aday"), True)
-        r_copy["flap_airfoil"] = vlm.get("flap_airfoil", f"{_kanat_anahtari(row)[0]}_flap")
-        r_copy["b_flap_m"] = f"{float(vlm['b_flap_m']):.4f}"
-        r_copy["flap_aciklik_orani"] = f"{float(vlm['flap_aciklik_orani']):.4f}"
-        r_copy["e_oswald"] = f"{float(vlm['e_oswald_flapli']):.6f}"
-        r_copy["CL_alpha_3d_per_deg"] = f"{float(vlm['CL_alpha_3d_flapli_per_deg']):.6f}"
-        if "CL_alpha_3d_kanat_per_deg" in r_copy:
-            r_copy["CL_alpha_3d_kanat_per_deg"] = r_copy["CL_alpha_3d_per_deg"]
-        r_copy["alpha_L0_deg"] = f"{float(vlm['alpha_L0_flapli_deg']):.4f}"
-        if "e_oswald_kanat" in r_copy:
-            r_copy["e_oswald_kanat"] = r_copy["e_oswald"]
-        r_copy["CL_max_3d_tahmini"] = f"{float(vlm['CL_max_3d_flapli_tahmini']):.6f}"
-        r_copy["alpha_stall_2d_deg"] = f"{float(vlm['alpha_L0_flapli_deg']) + float(vlm['CL_max_3d_flapli_tahmini']) / float(vlm['CL_alpha_3d_flapli_per_deg']):.6f}"
-        r_copy["aero_modeli"] = "vlm_tek_egri_v1"
-        r_copy.update(vlm.get("csv_polar_kaynagi", {}))
-        if "CL" in r_copy and str(r_copy["CL"]).strip() != "":
-            alpha_deg = sayi_al(r_copy, "alpha_deg", varsayilan=0.0)
-            cl_max = float(vlm["CL_max_3d_flapli_tahmini"])
-            egim = float(vlm["CL_alpha_3d_flapli_per_deg"])
-            alpha_l0 = float(vlm["alpha_L0_flapli_deg"])
-            cl_yeni = min(cl_max, egim * (alpha_deg - alpha_l0))
-            r_copy["CL"] = f"{cl_yeni:.6f}"
-            r_copy["CL_seyir"] = f"{min(cl_max, egim * (SEYIR_ALPHA_DEG - alpha_l0)):.6f}"
-        for alan in ("CL_flapsiz_kisim", "CL_flapli_kisim", "CL_kanat"):
-            r_copy.pop(alan, None)
-        uretilen.append(r_copy)
-    return uretilen
 
 
 def llt_ve_drag_tablolari_vlm_ile_guncelle(
@@ -1638,23 +1703,11 @@ def llt_ve_drag_tablolarini_vlm_ile_guncelle(
         sadece_vlm_adaylari=True,
     )
 
-    if llt_flapli_satirlar:
-        yeni_llt_flapli, _, _ = _tek_mod_tablolari_guncelle(
-            llt_satirlar=llt_flapli_satirlar,
-            drag_polar_satirlar=[],
-            drag_ozet_satirlar=[],
-            vlm_haritasi=vlm_haritasi,
-            flapli_mi=True,
-            sadece_vlm_adaylari=True,
-        )
-    else:
-        yeni_llt_flapli = _flapsizdan_flapli_llt_olustur(llt_flapsiz_satirlar, vlm_haritasi)
-
     kaynak_polar_flapli = drag_polar_flapli_satirlar if drag_polar_flapli_satirlar else drag_polar_satirlar
     kaynak_ozet_flapli = drag_ozet_flapli_satirlar if drag_ozet_flapli_satirlar else drag_ozet_satirlar
 
-    _, yeni_polar_flapli, yeni_ozet_flapli = _tek_mod_tablolari_guncelle(
-        llt_satirlar=llt_flapli_satirlar or yeni_llt_flapli,
+    yeni_llt_flapli, yeni_polar_flapli, yeni_ozet_flapli = _tek_mod_tablolari_guncelle(
+        llt_satirlar=llt_flapli_satirlar or llt_flapsiz_satirlar,
         drag_polar_satirlar=kaynak_polar_flapli,
         drag_ozet_satirlar=kaynak_ozet_flapli,
         vlm_haritasi=vlm_haritasi,
@@ -1886,6 +1939,10 @@ def _vlm_performans_fazlarini_calistir(
         "--itki", str(itki_yolu),
         "--cikti", str(cikti_kalkis),
     ]
+    with vlm_dosya_yollari["llt_flapli"].open(encoding="utf-8-sig", newline="") as stream:
+        aero_ornegi = next(csv.DictReader(stream), {})
+    if aero_ornegi.get("HT_oturma_deg"):
+        kalkis_argv.extend(["--kuyruk-oturma", aero_ornegi["HT_oturma_deg"]])
     _performans_fazini_calistir("kalkis_hesabi", cikti_kalkis, lambda modul: modul.main(kalkis_argv))
 
     # 2. Tırmanış Modülü (Flapsız VLM ile)
@@ -1966,6 +2023,20 @@ def _aday_kimlik_anahtari(row: Dict[str, Any]) -> Tuple[str, str]:
     return ("geom_perv", f"{_geometri_anahtari(row)!r}::{pervane}")
 
 
+def _llt_faz_uygunlugu(satir: Dict[str, Any], faz: str) -> str:
+    durum = metin_al(satir, f"{faz}_uygunluk_durumu")
+    if durum in GOREV_UYGUNLUK_SIRASI:
+        return durum
+    alan = f"{faz}_uygun"
+    if _ham_bool_al(satir, alan):
+        if faz == "yuk_birakma" and metin_al(satir, "yuk_birakma_durum").lower() == "kosullu_tahmin":
+            return "kosullu"
+        return "uygun"
+    if not _ham_bool_al(satir, alan, varsayilan=True):
+        return "uygunsuz"
+    return "veri_eksik"
+
+
 def _analitik_vlm_yeniden_puanla(
     ilk_500_satirlar: List[Dict[str, Any]],
     vlm_haritasi: Dict[GeometriAnahtari, Dict[str, Any]],
@@ -2005,18 +2076,24 @@ def _analitik_vlm_yeniden_puanla(
         ld_yuklu_vlm = round(ld_yuklu_llt / max(toplam_drag_carpani, 0.5), 4)
         ld_bos_vlm = round(ld_bos_llt / max(toplam_drag_carpani, 0.5), 4)
 
-        kalkis_mesafe_llt = sayi_al(row, "kalkis_mesafe_m", "M2_S_G_m", varsayilan=15.0)
-        inis_mesafe_llt = sayi_al(row, "inis_mesafe_m", "S_LDG_toplam_m", varsayilan=18.0)
+        kalkis_mesafe_llt = _ham_sayi_al(row, "kalkis_mesafe_m", "M2_S_G_m")
+        inis_mesafe_llt = _ham_sayi_al(row, "inis_mesafe_m", "S_LDG_toplam_m")
 
-        kalkis_mesafe_vlm = round(kalkis_mesafe_llt / max(cl_max_flap_orani, 0.7), 3)
-        inis_mesafe_vlm = round(inis_mesafe_llt / max(cl_max_flap_orani, 0.7), 3)
+        mesafeler = {
+            faz: round(mesafe / max(cl_max_flap_orani, 0.7), 3) if mesafe is not None and mesafe >= 0 else None
+            for faz, mesafe in (("kalkis", kalkis_mesafe_llt), ("inis", inis_mesafe_llt))
+        }
+        kalkis_mesafe_vlm = mesafeler["kalkis"]
+        inis_mesafe_vlm = mesafeler["inis"]
 
-        kalkis_20m_vlm = kalkis_mesafe_vlm <= 20.0
-        inis_20m_vlm = inis_mesafe_vlm <= 20.0
+        kalkis_20m_vlm = kalkis_mesafe_vlm is not None and kalkis_mesafe_vlm <= 20.0
+        inis_20m_vlm = inis_mesafe_vlm is not None and inis_mesafe_vlm <= 20.0
 
         puan_kalkis_60_llt = sayi_al(row, "resmi_kalkis_puani_60", varsayilan=60.0)
         puan_kalkis_m2_20_llt = sayi_al(row, "puan_M2_yuklu_kalkis_20", varsayilan=20.0)
-        if kalkis_20m_vlm:
+        if kalkis_mesafe_vlm is None:
+            puan_kalkis_60_vlm, puan_kalkis_m2_20_vlm = puan_kalkis_60_llt, puan_kalkis_m2_20_llt
+        elif kalkis_20m_vlm:
             puan_kalkis_60_vlm = max(puan_kalkis_60_llt, 60.0) if puan_kalkis_60_llt >= 45.0 else puan_kalkis_60_llt
             puan_kalkis_m2_20_vlm = 20.0
         else:
@@ -2025,7 +2102,9 @@ def _analitik_vlm_yeniden_puanla(
 
         puan_inis_140_llt = sayi_al(row, "resmi_inis_puani_140", varsayilan=140.0)
         puan_inis_m2_60_llt = sayi_al(row, "puan_M2_inis_60", varsayilan=60.0)
-        if inis_20m_vlm:
+        if inis_mesafe_vlm is None:
+            puan_inis_140_vlm, puan_inis_m2_60_vlm = puan_inis_140_llt, puan_inis_m2_60_llt
+        elif inis_20m_vlm:
             puan_inis_m2_60_vlm = 60.0
             puan_inis_140_vlm = 140.0 if puan_inis_140_llt >= 100.0 else puan_inis_140_llt
         else:
@@ -2061,21 +2140,21 @@ def _analitik_vlm_yeniden_puanla(
             kalan_batarya_vlm = round(100.0 * (1.0 - toplam_mah_vlm / BATARYA_KAPASITE_MAH), 2)
             batarya_uygun_vlm = toplam_mah_vlm <= KULLANILABILIR_MAH
             batarya_durum_vlm = "kosullu_uygun" if batarya_uygun_vlm else "uygun_degil"
-        kalkis_uygun_vlm = bool_al(row, "kalkis_uygun", varsayilan=True) and (
-            kalkis_20m_vlm if args.kalkis_20m_zorunlu else True
-        )
-        inis_uygun_vlm = bool_al(row, "inis_uygun", varsayilan=True) and (
-            inis_20m_vlm if args.inis_20m_zorunlu else True
-        )
-        tum_fazlar_uygun_vlm = (
-            kalkis_uygun_vlm
-            and bool_al(row, "tirmanis_uygun", varsayilan=True)
-            and bool_al(row, "seyir_uygun", varsayilan=True)
-            and bool_al(row, "yuk_birakma_uygun", varsayilan=True)
-            and inis_uygun_vlm
-            and batarya_uygun_vlm
-            and bool_al(row, "sure_uygun", varsayilan=True)
-        )
+        faz_durumlari = {
+            faz: _llt_faz_uygunlugu(row, faz)
+            for faz in ("kalkis", "tirmanis", "seyir", "yuk_birakma", "inis", "sure")
+        }
+        for faz, zorunlu in (("kalkis", args.kalkis_20m_zorunlu), ("inis", args.inis_20m_zorunlu)):
+            mesafe = mesafeler[faz]
+            if mesafe is None:
+                faz_durumlari[faz] = uygunluk_durumlarini_birlestir((faz_durumlari[faz], "veri_eksik"))
+            elif zorunlu and mesafe > 20.0:
+                faz_durumlari[faz] = "uygunsuz"
+        if toplam_mah_vlm is None:
+            faz_durumlari["batarya"] = "veri_eksik"
+        else:
+            faz_durumlari["batarya"] = "kosullu" if batarya_uygun_vlm else "uygunsuz"
+        gorev_durumu_vlm = uygunluk_durumlarini_birlestir(("kosullu", *faz_durumlari.values()))
 
         su_kg = sayi_al(row, "su_kutlesi_kg", varsayilan=0.0)
         ham_enerji_endeksi_vlm = None
@@ -2115,7 +2194,14 @@ def _analitik_vlm_yeniden_puanla(
                 "batarya_durum_vlm": batarya_durum_vlm,
                 "enerji_butcesi_durum_vlm": "eksik" if eksik_enerji_fazlari else "kosullu_tahmin",
                 "eksik_enerji_fazlari_vlm": ",".join(eksik_enerji_fazlari),
-                "tum_fazlar_uygun_vlm": tum_fazlar_uygun_vlm,
+                "llt_onc_gorev_uygunluk_durumu": row.get("gorev_uygunluk_durumu", ""),
+                "gorev_uygunluk_durumu": gorev_durumu_vlm,
+                "gorev_uygunluk_durumu_vlm": gorev_durumu_vlm,
+                "tum_fazlar_uygun": gorev_durumu_vlm == "uygun",
+                "tum_fazlar_uygun_vlm": gorev_durumu_vlm == "uygun",
+                "kalkis_20m_zorunlu": args.kalkis_20m_zorunlu,
+                "inis_20m_zorunlu": args.inis_20m_zorunlu,
+                **{f"{faz}_uygunluk_durumu_vlm": durum for faz, durum in faz_durumlari.items()},
                 "resmi_kalkis_puani_60_vlm": round(puan_kalkis_60_vlm, 4),
                 "puan_M2_yuklu_kalkis_20_vlm": round(puan_kalkis_m2_20_vlm, 4),
                 "resmi_inis_puani_140_vlm": round(puan_inis_140_vlm, 4),
@@ -2131,7 +2217,8 @@ def _analitik_vlm_yeniden_puanla(
         r for r in yeniden_hesaplanan if (r["ham_enerji_endeksi_vlm"] or 0.0) > 0.0
     ]
     uygun_endeksler = [
-        r["ham_enerji_endeksi_vlm"] for r in enerji_puanli_satirlar if r["tum_fazlar_uygun_vlm"]
+        r["ham_enerji_endeksi_vlm"] for r in enerji_puanli_satirlar
+        if r["gorev_uygunluk_durumu_vlm"] in ("uygun", "kosullu")
     ]
     if not uygun_endeksler:
         uygun_endeksler = [r["ham_enerji_endeksi_vlm"] for r in enerji_puanli_satirlar]
@@ -2172,7 +2259,7 @@ def _analitik_vlm_yeniden_puanla(
     )
     yeniden_hesaplanan.sort(
         key=lambda r: (
-            0 if r["tum_fazlar_uygun_vlm"] else 1,
+            GOREV_UYGUNLUK_SIRASI[r["gorev_uygunluk_durumu_vlm"]],
             -float(r.get(puan_anahtari, 0.0) or 0.0),
             -sayi_al(r, "tasarim_kalkis_puani_100", varsayilan=0.0),
             sayi_al(r, "tahmini_toplam_enerji_Wh_vlm", varsayilan=math.inf),
@@ -2262,7 +2349,7 @@ def vlm_adaylarini_yeniden_puanla(
 
         yeni_toplam_puan = sayi_al(row, "toplam_performans_puani", varsayilan=0.0)
         yeni_m2_puan = sayi_al(row, "mission2_400_puani", varsayilan=0.0)
-        tum_uygun_vlm = bool_al(row, "tum_fazlar_uygun", varsayilan=False)
+        gorev_durumu_vlm = row["gorev_uygunluk_durumu"]
 
         r_copy = dict(row)
         r_copy.update(
@@ -2306,7 +2393,8 @@ def vlm_adaylarini_yeniden_puanla(
                 "inis_yaklasma_ek_butce_mAh_vlm": row["inis_yaklasma_ek_butce_mah"],
                 "batarya_durum_vlm": row["batarya_durum"],
                 "enerji_butcesi_durum_vlm": row["enerji_butcesi_durum"],
-                "tum_fazlar_uygun_vlm": tum_uygun_vlm,
+                "gorev_uygunluk_durumu_vlm": gorev_durumu_vlm,
+                "tum_fazlar_uygun_vlm": gorev_durumu_vlm == "uygun",
                 "vlm_sonrasi_toplam_puan": round(yeni_toplam_puan, 4),
                 "vlm_sonrasi_mission2_400_puani": round(yeni_m2_puan, 4),
                 "llt_onc_toplam_puan": round(eski_toplam_puan, 4),
@@ -3220,8 +3308,7 @@ def _vlm_calistir(args: argparse.Namespace, gecici: Path) -> int:
 
     _vlm_calisma_durumunu_yaz(cikti_yolu, hesap_yontemi, manifest=manifest)
     print(f"[VLM] Üretim manifesti: {manifest_yolu} (çalışma {manifest['calisma_id']})")
-    uygun_vlm = sum(1 for r in nihai_sirali if r.get("tum_fazlar_uygun_vlm"))
-    print(f"VLM sonrası tüm fazları uygun aday  : {uygun_vlm}")
+    print(f"VLM sonrası görev uygunluğu        : {uygunluk_sayim_metni(nihai_sirali, 'gorev_uygunluk_durumu_vlm')}")
     print(f"Nihai VLM sıralama çıktısı          : {cikti_yolu}")
 
     if nihai_sirali:
@@ -3237,6 +3324,7 @@ def _vlm_calistir(args: argparse.Namespace, gecici: Path) -> int:
             f"  vlm_nihai_sira (Önceki) : {lider.get('vlm_nihai_sira')} "
             f"(LLT Sırası: {lider.get('llt_onc_sira')}, Değişim: {int(lider.get('sira_degisimi', 0)):+d})\n"
             f"  konfigurasyon_id        : {metin_al(lider, 'konfigurasyon_id', varsayilan='?')}\n"
+            f"  görev uygunluğu         : {lider['gorev_uygunluk_durumu_vlm']}\n"
             f"  kanat_airfoil / pervane : {metin_al(lider, 'kanat_airfoil', 'profil', varsayilan='?')} / "
             f"{metin_al(lider, 'pervane', varsayilan='?')}\n"
             f"  e_oswald (LLT -> VLM)   : {lider.get('e_oswald_llt')} -> {lider.get('e_oswald_vlm')}\n"

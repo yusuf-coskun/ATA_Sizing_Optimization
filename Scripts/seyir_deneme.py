@@ -50,7 +50,8 @@ import pandas as pd
 from aday_pervane import (GERILIM_V, faz_anahtari, faz_sonuclarini_dogrula,
                          kimlik_alanlari, performans_adaylarini_hazirla)
 from tirmanis_hesabi import prop_at_speed
-from llt_csv_okuyucu import LLTTable, cl_at_alpha
+from llt_csv_okuyucu import (BIRLESIK_KUVVET_KAPSAMLARI, LLTTable, cl_at_alpha, kanat_cdi_hesapla,
+                              kuyruk_aci_araligi, kuyruk_cdi_hesapla, kuyruk_cl_hesapla)
 
 # ==============================================================================
 # 1. SABITLER, BATARYA KISITLARI VE GOREV PARAMETRELERI
@@ -118,7 +119,7 @@ def load_all_databases(llt_csv_path=None, *, itki_path=None, drag_path=None, kut
     kutle = _csv_yolu(kutle_path, SCRIPT_DIR / "kanat_kuyruk_govde_kutleli.csv")
     return (
         pd.read_csv(itki, sep=";"), pd.read_csv(drag),
-        pd.read_csv(llt) if llt.stat().st_size else pd.DataFrame(), pd.read_csv(kutle),
+        pd.read_csv(llt, keep_default_na=False) if llt.stat().st_size else pd.DataFrame(), pd.read_csv(kutle),
     )
 
 
@@ -277,13 +278,13 @@ def match_geometry(table, key, context, wet_area=None, candidate=None):
     return reference
 
 
-def build_lookup_tables(itki_df, vsp_df, llt_df):
+def build_lookup_tables(itki_df, vsp_df, llt_df, *, llt_source='llt_flapsiz_coklu_re.csv'):
     from drag_hesabi import hesapla_openvsp_cd0
     if vsp_df.empty:
         raise ValueError("OpenVSP tablosu bos olamaz.")
 
     # Aday-Re CSV: kanat/kuyruk katsayilari aynen korunur, polar yeniden cozulmez.
-    llt_lookup = LLTTable(llt_df.to_dict('records'),source='llt_flapsiz_coklu_re.csv')
+    llt_lookup = LLTTable(llt_df.to_dict('records'), source=llt_source)
 
     # --- B. OpenVSP CD0 Tablosu: tum kimlikleri tara, 20 m/s hizda dinamik CD0 hesapla ---
     vsp_lookup = LookupTable()
@@ -654,13 +655,13 @@ def load_tail_lookup(explicit=None):
 
 def tail_for_candidate(row, table, strict_re=False):
     _, tail, meta, record = table.values_for(row,V_SEYIR,RHO_HAVA,MU_HAVA,strict_re)
-    return dict(slope=tail['slope'],e=tail['e'],cl_max=tail['cl_max'],
+    return dict(tail,
                 Re=float(record['Re_HT']),Re_target=meta['llt_Re_HT_ucus'],
                 Re_VT=float(record['Re_VT']),Re_VT_target=meta['llt_Re_VT_ucus'],
                 slope_VT=float(record['CL_alpha_VT_per_deg']),e_VT=float(record['e_VT']),
                 AR=float(row['AR_HT']),S=float(row['S_HT_m2']),
                 alpha_min=max(-4.,tail['alpha_min']),alpha_max=min(6.,tail['alpha_max']),
-                reynolds_match=meta['llt_Re_uyumlu'],stall_verified=True,source=table.source)
+                reynolds_match=meta['llt_Re_uyumlu'],stall_verified='cl_curve' not in tail,source=table.source)
 
 
 def validate_candidate(row):
@@ -693,7 +694,7 @@ def validate_wing_reference(row, reference):
 
 
 def evaluate_cruise_phase(mass_kg, S_w, AR_w, CD_0, e_oswald, CL_alpha_deg, alpha_L0_deg, CL_max_3d, route_info, thrust_info,
-                          alpha_min_deg=-4.0, alpha_max_deg=6.0, tail_data=None, wing_curve=None):
+                          alpha_min_deg=-4.0, alpha_max_deg=6.0, tail_data=None, wing_curve=None, wing_state=None):
     """
     Sabit 20 m/s seyir hizinda (V_SEYIR) kanat + kuyruk dusey kuvvet dengesini (L = n * W) cozer:
     - Her ucak kendi agirligini ve kanat alanini dengeleyecek kendine ozgu bir AoA (alpha) ile ucar.
@@ -710,13 +711,18 @@ def evaluate_cruise_phase(mass_kg, S_w, AR_w, CD_0, e_oswald, CL_alpha_deg, alph
     q = 0.5 * RHO_HAVA * V_SEYIR ** 2
     weight = mass_kg * G_YERCEKIMI
     ratio = tail_data["S"] / S_w
-    slope_tail = tail_data["slope"]
+    wing_state = wing_state if wing_state is not None else {"e": e_oswald}
+    tail_low, tail_high = kuyruk_aci_araligi(tail_data, KUYRUK_OTURMA_DEG)
+    alpha_min_deg = max(alpha_min_deg, tail_low)
+    alpha_max_deg = min(alpha_max_deg, tail_high)
+    if alpha_max_deg <= alpha_min_deg:
+        raise ValueError("Seyirde ortak kanat ve kuyruk hücum açısı aralığı yok.")
 
     def state(load):
         required = load * weight / (q * S_w)
         # Kanat CL'sini kalkış/tırmanış/inişle aynı kayıtlı eğriden oku.
         def lift_at(alpha):
-            return cl_at_alpha(wing_curve, alpha) + ratio * slope_tail * (alpha + KUYRUK_OTURMA_DEG)
+            return cl_at_alpha(wing_curve, alpha) + ratio * kuyruk_cl_hesapla(tail_data, alpha, KUYRUK_OTURMA_DEG)
         lo, hi = alpha_min_deg, alpha_max_deg
         if required <= lift_at(lo):
             alpha = lo
@@ -732,17 +738,16 @@ def evaluate_cruise_phase(mass_kg, S_w, AR_w, CD_0, e_oswald, CL_alpha_deg, alph
             alpha = (lo + hi) / 2.0
         clw = cl_at_alpha(wing_curve, alpha)
         alpha_tail = alpha + KUYRUK_OTURMA_DEG
-        clh = slope_tail * alpha_tail
-        cdiw = clw ** 2 / (np.pi * AR_w * e_oswald)
-        cdih = ratio * clh ** 2 / (np.pi * tail_data["AR"] * tail_data["e"])
+        clh = kuyruk_cl_hesapla(tail_data, alpha, KUYRUK_OTURMA_DEG)
+        cdiw, _ = kanat_cdi_hesapla(wing_state, clw, alpha, AR_w, 1.0)
+        cdih = kuyruk_cdi_hesapla(tail_data, clh, alpha, tail_data["AR"], ratio)
         cd = CD_0 + cdiw + cdih
         thrust = q * S_w * cd
         throttle, current, voltage, power = compute_electrical_power_and_current(thrust, thrust_info)
         stall = (0 <= clw <= STALL_EMNIYET_ORANI * CL_max_3d
                  and abs(clh) <= tail_data["cl_max"])
         polar = (alpha_min_deg <= alpha <= alpha_max_deg
-                 and abs(lift_at(alpha) - required) <= 1e-6
-                 and tail_data["alpha_min"] <= alpha_tail <= tail_data["alpha_max"])
+                 and abs(lift_at(alpha) - required) <= 1e-6)
         return dict(CL=required, CL_w=clw, CL_HT=clh, CD=cd, CDi_w=cdiw, CDi_HT=cdih,
                     LD=required / cd, alpha=alpha, alpha_HT=alpha_tail, thrust=thrust,
                     throttle=throttle, current=current, voltage=voltage, power=power,
@@ -806,9 +811,8 @@ def run_full_cruise_mission_optimization(
     itki_df, vsp_df, llt_df, kutle_df = load_all_databases(
         llt_path, itki_path=itki_path, drag_path=drag_path, kutle_path=kutle_path,
     )
-    llt_lookup, vsp_lookup, thrust_tables = build_lookup_tables(itki_df, vsp_df, llt_df)
+    llt_lookup, vsp_lookup, thrust_tables = build_lookup_tables(itki_df, vsp_df, llt_df, llt_source=llt_path)
     kutle_df = pd.DataFrame(performans_adaylarini_hazirla(kutle_df.to_dict("records")))
-    llt_lookup.source = str(llt_path)
     tail_lookup = load_tail_lookup(tail_csv_path) if tail_csv_path else llt_lookup
     kalkis_map, tirmanis_map = load_takeoff_and_climb_tables(
         kutle_df.to_dict("records"), kalkis_path=kalkis_path, tirmanis_path=tirmanis_path,
@@ -827,7 +831,6 @@ def run_full_cruise_mission_optimization(
         try:
             thrust_info = thrust_tables[row["pervane"]]
             validate_candidate(row)
-            tail_data = tail_for_candidate(row, tail_lookup, strict_re)
             profil = str(row["kanat_airfoil"]).strip()
             ar_w = float(row["AR_w"])
             b_w = float(row["b_w_m"])
@@ -835,6 +838,9 @@ def run_full_cruise_mission_optimization(
             key = geometry_key(profil, row["AR_w"], row["b_w_m"])
 
             wing, _, llt_meta, llt_row = llt_lookup.values_for(row,V_SEYIR,RHO_HAVA,MU_HAVA,strict_re)
+            tail_data = tail_for_candidate(row, tail_lookup, strict_re)
+            if ('cdi_curve' in wing or 'cl_curve' in tail_data) and tail_lookup.source != llt_lookup.source:
+                raise ValueError("Birleşik VLM kanat ve kuyruk yükleri aynı tablodan okunmalı.")
             llt_data = dict(kanat_aday_no=int(float(llt_row['aday_no'])),
                             S_w_m2=float(llt_row['S_w_m2']),c_w_m=float(llt_row['c_w_m']),
                             e_oswald=wing['e'],CL_alpha_3d_per_deg=wing['slope'],
@@ -862,7 +868,7 @@ def run_full_cruise_mission_optimization(
                 alpha_L0_deg=llt_data["alpha_L0_deg"], CL_max_3d=llt_data["CL_max_3d"],
                 route_info=route_info, thrust_info=thrust_info,
                 alpha_min_deg=llt_data["alpha_min_deg"], alpha_max_deg=llt_data["alpha_max_deg"],
-                tail_data=tail_data, wing_curve=wing["curve"]
+                tail_data=tail_data, wing_curve=wing["curve"], wing_state=wing,
             )
 
             # 2. BOS SEYIR ANALIZI (1 Tur)
@@ -872,7 +878,7 @@ def run_full_cruise_mission_optimization(
                 alpha_L0_deg=llt_data["alpha_L0_deg"], CL_max_3d=llt_data["CL_max_3d"],
                 route_info=route_info, thrust_info=thrust_info,
                 alpha_min_deg=llt_data["alpha_min_deg"], alpha_max_deg=llt_data["alpha_max_deg"],
-                tail_data=tail_data, wing_curve=wing["curve"]
+                tail_data=tail_data, wing_curve=wing["curve"], wing_state=wing,
             )
 
             # 3. KALKIS VE TIRMANIS GERCEK VERILERININ ENTEGRASYONU
@@ -1103,8 +1109,12 @@ def run_full_cruise_mission_optimization(
     if not results:
         raise ValueError("Değerlendirilecek aday yok: kütle tablosunu ve veri eşleşmelerini kontrol edin.")
     res_df = pd.DataFrame(results)
-    print("Kuyruk: llt_flapsiz_coklu_re.csv katsayıları uçuş Reynolds'una göre interpolasyonla alındı. "
-          "Kuyruk CL_max ve stall sınırı CSVden alındı; uygunluk CSV koşulundaki model kapsamındadır.")
+    if "aero_kuvvet_kapsami" in res_df:
+        birlesik = res_df["aero_kuvvet_kapsami"].isin(BIRLESIK_KUVVET_KAPSAMLARI)
+        if birlesik.any():
+            print("Kuyruk: birleşik VSPAERO çözümünün CL/CDi yükleri kullanıldı. CLmax sınırı model tahminidir.")
+        if (res_df["aero_kuvvet_kapsami"].notna() & ~birlesik).any():
+            print(f"Kuyruk: {Path(tail_lookup.source).name} katsayıları uçuş Reynolds'una göre alındı.")
     if "kuyruk_Re_uyumlu" in res_df:
         mismatch = res_df["kuyruk_Re_uyumlu"].eq(False).sum()
         if mismatch:

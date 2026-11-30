@@ -36,6 +36,23 @@ CONSTANTS = ('Re_aday','e_oswald','CL_alpha_3d_per_deg','alpha_L0_deg',
              'alpha_stall_2d_deg','CL_max_3d_tahmini','Re_HT','CL_alpha_HT_per_deg',
              'e_HT','alpha_stall_HT_deg','CL_max_HT','Re_VT','CL_alpha_VT_per_deg','e_VT')
 
+VLM_AERO_MODELI = 'vlm_tek_egri_v3'
+VLM_CDI_MODELI = 'vlm_cl_e'
+VLM_CDI_BIRLESIK = 'vspaero_birlesik_cdi'
+BIRLESIK_KUVVET_KAPSAMLARI = ('kanat_ht', 'kanat_govde_ht')
+BIRLESIK_YUK_ALANLARI = ('CL_HT_kanat_ref', 'CDi_HT_kanat_ref', 'CL_toplam', 'CDi_toplam')
+ESKI_LLT_CDI_ALANLARI = ('CDi_inv', 'CDi_0', 'CDi_k1', 'CDi_k2', 'e_oswald_etkin')
+LLT_K_FUS = 0.995
+LLT_K_VISC = 0.007
+
+EK_GEOMETRI = {
+    'c_tip_w_m': ('c_tip_w_m',), 'b_HT_m': ('b_HT_m',), 'h_VT_m': ('h_VT_m',),
+    'tail_arm_m': ('tail_arm_m',), 'govde_D_m': ('govde_D_m', 'D_govde_m'),
+    'govde_L_m': ('govde_L_toplam_m', 'govde_L_m', 'govde_uzunlugu_m', 'L_govde_m'),
+    'flap_ic_y_m': ('flap_ic_y_m', 'flap_ic_y'), 'flap_acisi_deg': ('flap_acisi_deg',),
+    'flap_veter_orani': ('flap_veter_orani',),
+}
+
 
 TAIL_COEFFICIENTS = {
     'HT': ('CL_alpha_HT_per_deg', 'e_HT', 'alpha_stall_HT_deg', 'CL_max_HT'),
@@ -68,13 +85,68 @@ def text_field(row, key):
     return value.strip().lower() if isinstance(value, str) else ''
 
 
+def ek_geometri(row):
+    return {
+        alan: num(row, kaynak)
+        for alan, kaynaklar in EK_GEOMETRI.items()
+        if (kaynak := next((ad for ad in kaynaklar if row.get(ad) not in (None, '')), None)) is not None
+    }
+
+
+def cdi_cl_e(cl, ar, e):
+    if not all(math.isfinite(x) for x in (cl, ar, e)) or ar <= 0.0 or e <= 0.0:
+        raise LLTError('CDi icin sonlu CL ve pozitif AR/e gerekli.')
+    return cl**2 / (math.pi * ar * e)
+
+
+def kanat_cdi_hesapla(wing_eff, cl_w, alpha_deg, arw, phi_d):
+    """Aynı geometri ve Re'de eşleşen kanat modelinin CDi değerini döndür."""
+    if wing_eff.get('cdi_modeli') == VLM_CDI_BIRLESIK:
+        return phi_d * _at(wing_eff['cdi_curve'], alpha_deg), VLM_CDI_BIRLESIK
+    if wing_eff.get('cdi_modeli') == VLM_CDI_MODELI:
+        return phi_d * cdi_cl_e(cl_w, arw, wing_eff['e']), VLM_CDI_MODELI
+    if wing_eff.get('cdi_inv_curve'):
+        cdi_inv = _at(wing_eff['cdi_inv_curve'], alpha_deg)
+        return phi_d * (cdi_inv / LLT_K_FUS) + LLT_K_VISC * cl_w**2, 'kesit_tanimli_llt'
+    return phi_d * cdi_cl_e(cl_w, arw, wing_eff['e']), 'oswald_fallback'
+
+
+def kuyruk_aci_araligi(tail, incidence):
+    if 'cl_curve' in tail:
+        if not math.isclose(tail['oturma_deg'], incidence, abs_tol=1e-6):
+            raise LLTError(f'Birlesik VLM kuyruk oturmasi {tail["oturma_deg"]:g}°, fazda {incidence:g}° istendi.')
+        return min(tail['cl_curve']), max(tail['cl_curve'])
+    return tail['alpha_min'] - incidence, tail['alpha_max'] - incidence
+
+
+def kuyruk_cl_hesapla(tail, alpha, incidence):
+    if 'cl_curve' in tail:
+        kuyruk_aci_araligi(tail, incidence)
+        return _at(tail['cl_curve'], alpha)
+    return tail['slope'] * (alpha + incidence)
+
+
+def kuyruk_cdi_hesapla(tail, cl_ht, alpha, ar_ht, alan_orani, phi_d=1.0):
+    """Yatay kuyruk CDi'sini kanat referans alanında döndür."""
+    if 'cdi_ref_curve' in tail:
+        return phi_d * _at(tail['cdi_ref_curve'], alpha)
+    return phi_d * alan_orani * cdi_cl_e(cl_ht, ar_ht, tail['e'])
+
+
 class LLTTable:
     def __init__(self, rows, source='LLT CSV', flapped=False):
         self.source, self.flapped, self.errors = str(source), flapped, []
         groups = {}
         for row in rows:
-            if Path(self.source).name.startswith('vlm_') and row.get('aero_modeli') != 'vlm_tek_egri_v1':
-                raise LLTError('Eski VLM LLT tablosu: tek egri modeliyle yeniden uretin.')
+            model = text_field(row, 'aero_modeli')
+            vlm = model == VLM_AERO_MODELI
+            geometry_id = text_field(row, 'vlm_geometri_id')
+            if (geometry_id or Path(self.source).name.lower().startswith('vlm_') or model.startswith('vlm_')) and not vlm:
+                raise LLTError('Eski VLM LLT tablosu: CL/CDi modeliyle yeniden uretin.')
+            kapsam = text_field(row, 'kuvvet_kapsami') if vlm else 'ayri_kanat_kuyruk'
+            birlesik = kapsam in BIRLESIK_KUVVET_KAPSAMLARI
+            if vlm and not birlesik and kapsam not in ('kanat', 'kanat_govde'):
+                raise LLTError('LLT CSV: VLM kuvvet kapsami eksik/gecersiz.')
             key = (profile(row),) + tuple(round(num(row,k),9) for k in GEOMETRY)
             if not key[0]: raise LLTError('LLT CSV: profil adi eksik.')
             if flapped:
@@ -94,43 +166,91 @@ class LLTTable:
             for part in ('HT','VT'):
                 if not math.isclose(v['Re_'+part]/v['Re_aday'],num(row,'c_'+part+'_m')/num(row,'c_w_m'),rel_tol=1e-5):
                     raise LLTError('Kanat/kuyruk Reynolds ve kord oranlari uyusmuyor.')
-            geometry_id = text_field(row, 'vlm_geometri_id')
-            if geometry_id:
-                key += (geometry_id,)
+            base_id = text_field(row, 'temel_aday_id')
+            extra = ek_geometri(row)
+            key += (geometry_id, '' if geometry_id else base_id, tuple(sorted(extra.items())))
             group=groups.setdefault(key,{'row':dict(row),'nodes':{},
-                                         'geometry_id':geometry_id,'configuration_ids':set()})
+                                         'geometry_id':geometry_id,'configuration_ids':set(),
+                                         'base_ids':set(),'extra':extra,'vlm':vlm,'kapsam':kapsam})
+            if group['vlm'] != vlm or group['kapsam'] != kapsam:
+                raise LLTError('Ayni geometri icin farkli aerodinamik modeller veya kuvvet kapsamlari karistirilamaz.')
+            if base_id:
+                group['base_ids'].add(base_id)
             configuration_id = text_field(row, 'konfigurasyon_id')
             if configuration_id:
                 group['configuration_ids'].add(configuration_id)
-            node=group['nodes'].setdefault(v['Re_aday'],{'row':dict(row),'values':v,'curve':{},'unavailable':unavailable})
+            node=group['nodes'].setdefault(v['Re_aday'],{'row':dict(row),'values':v,'curve':{},
+                                                       'cdi_inv_curve':{},'birlesik_yukler':{},'unavailable':unavailable})
             if node['unavailable'] != unavailable:
                 raise LLTError('Ayni geometri/Re icin celisen kuyruk kapsam durumu.')
             for k,value in v.items():
                 if not same_value(value,node['values'][k]):
                     raise LLTError(f'Ayni geometri/Re icin celisen {k}')
             angle,cl=num(row,'alpha_deg'),num(row,'CL')
-            if cl > v['CL_max_3d_tahmini'] + 2e-5:
+            if not birlesik and cl > v['CL_max_3d_tahmini'] + 2e-5:
                 raise LLTError('LLT CSV: CL, ayni satirin CLmax degerini asiyor.')
-            if row.get('aero_modeli') == 'vlm_tek_egri_v1':
+            if vlm:
+                if any(row.get(k) not in (None, '') for k in ESKI_LLT_CDI_ALANLARI):
+                    raise LLTError('LLT CSV: VLM satirinda eski LLT CDi alanlari bulunamaz.')
+                if text_field(row, 'CDi_modeli') != (VLM_CDI_BIRLESIK if birlesik else VLM_CDI_MODELI):
+                    raise LLTError('LLT CSV: VLM CDi modeli eksik/gecersiz.')
+                if not birlesik and any(row.get(k) not in ('', None) for k in (*BIRLESIK_YUK_ALANLARI, 'HT_oturma_deg')):
+                    raise LLTError('LLT CSV: ayri kapsamda birlesik VLM yukleri bulunamaz.')
+                if not birlesik and not math.isclose(num(row, 'CDi_kanat'), cdi_cl_e(cl, num(row, 'AR_w'), v['e_oswald']),
+                                    rel_tol=2e-6, abs_tol=2e-7):
+                    raise LLTError('LLT CSV: VLM CDi, ayni satirin CL/AR/e modeliyle uyusmuyor.')
                 if any(row.get(k) not in (None, '') for k in ('CL_flapsiz_kisim','CL_flapli_kisim','CL_kanat')):
                     raise LLTError('LLT CSV: VLM modelinde eski flap bileseni CL alanlari bulunamaz.')
                 for k, ana in (('CL_alpha_3d_kanat_per_deg','CL_alpha_3d_per_deg'),
                                ('e_oswald_kanat','e_oswald')):
                     if row.get(k) not in (None, '') and not math.isclose(num(row,k),v[ana],abs_tol=2e-6):
                         raise LLTError(f'LLT CSV: {k} ana kanat modeliyle uyusmuyor.')
-                expected_stall = v['alpha_L0_deg'] + v['CL_max_3d_tahmini'] / v['CL_alpha_3d_per_deg']
+                numpy_curve = row.get('CL_VLM_cos_alpha') not in (None, '')
+                expected_stall = (num(row, 'alpha_stall_VLM_deg') if numpy_curve else
+                                  v['alpha_L0_deg'] + v['CL_max_3d_tahmini'] / v['CL_alpha_3d_per_deg'])
                 if not math.isclose(v['alpha_stall_2d_deg'], expected_stall, abs_tol=2e-3):
                     raise LLTError('LLT CSV: stall acisi, egim/alpha_L0/CLmax ile uyusmuyor.')
-                if angle <= min(2.0, expected_stall) and angle >= -2.0:
+                if numpy_curve:
+                    a_cos, a_sin = num(row, 'CL_VLM_cos_alpha'), num(row, 'CL_VLM_sin_alpha')
+                    stall_rad = math.radians(expected_stall)
+                    cl_stall = a_cos * math.cos(stall_rad) + a_sin * math.sin(stall_rad)
+                    if not math.isclose(cl_stall, v['CL_max_3d_tahmini'], abs_tol=1e-5):
+                        raise LLTError('LLT CSV: NumPy kesit stall acisi ve CLmax uyusmuyor.')
+                    alpha_rad = math.radians(angle)
+                    expected_cl = (v['CL_max_3d_tahmini'] if angle >= expected_stall else
+                                   min(v['CL_max_3d_tahmini'], a_cos * math.cos(alpha_rad) + a_sin * math.sin(alpha_rad)))
+                    if not math.isclose(cl, expected_cl, abs_tol=2e-6):
+                        raise LLTError('LLT CSV: CL, NumPy VLM egri katsayilariyla uyusmuyor.')
+                elif not birlesik and angle <= min(2.0, expected_stall) and angle >= -2.0:
                     expected_cl = min(v['CL_alpha_3d_per_deg'] * (angle - v['alpha_L0_deg']),
                                       v['CL_max_3d_tahmini'])
                     if not math.isclose(cl, expected_cl, abs_tol=2e-4):
                         raise LLTError('LLT CSV: CL egrisi dogrusal bolgede egim/alpha_L0 ile uyusmuyor.')
-                if angle >= expected_stall and not math.isclose(cl, v['CL_max_3d_tahmini'], abs_tol=2e-4):
+                if not birlesik and angle >= expected_stall and not math.isclose(cl, v['CL_max_3d_tahmini'], abs_tol=2e-4):
                     raise LLTError('LLT CSV: stall sonrasi CL, CLmax ile uyusmuyor.')
+                if birlesik:
+                    cl_ht, cdi_ht, cl_total, cdi_total = (num(row, k) for k in BIRLESIK_YUK_ALANLARI)
+                    cdi_main = num(row, 'CDi_kanat')
+                    oturma = num(row, 'HT_oturma_deg')
+                    if not math.isclose(group.setdefault('HT_oturma_deg', oturma), oturma, abs_tol=1e-6):
+                        raise LLTError('Ayni geometri icin celisen birlesik VLM kuyruk oturmasi.')
+                    if (not math.isclose(cl + cl_ht, cl_total, abs_tol=2e-7)
+                            or not math.isclose(cdi_main + cdi_ht, cdi_total, abs_tol=2e-8)):
+                        raise LLTError('LLT CSV: VLM bilesen yukleri cozum toplamiyla uyusmuyor.')
+                    yukler = (cdi_main, cl_ht, cdi_ht)
+                    onceki = node['birlesik_yukler'].setdefault(angle, yukler)
+                    if any(not same_value(x, y) for x, y in zip(onceki, yukler)):
+                        raise LLTError('Ayni geometri/Re/alpha icin celisen birlesik VLM kuvveti.')
             if angle in node['curve'] and not math.isclose(cl,node['curve'][angle],rel_tol=1e-9,abs_tol=1e-10):
                 raise LLTError('Ayni geometri/Re/alpha icin celisen CL.')
             node['curve'][angle]=cl
+            if not vlm:
+                cdi = num(row, 'CDi_inv') if row.get('CDi_inv') not in (None, '') else None
+                if cdi is not None and cdi < 0.0:
+                    raise LLTError('LLT CSV: CDi_inv negatif olamaz.')
+                previous = node['cdi_inv_curve'].setdefault(angle, cdi)
+                if not same_value(previous, cdi):
+                    raise LLTError('Ayni geometri/Re/alpha icin celisen CDi_inv.')
         if not groups: raise LLTError('LLT CSV bos.')
         self.groups=list(groups.values()); self.by_profile={}
         for group in self.groups:
@@ -138,11 +258,16 @@ class LLTTable:
             group['ht_nodes']={}
             for node in group['nodes'].values():
                 if len(node['curve'])<2: raise LLTError('En az iki alpha noktasi gerekli.')
-                if node['row'].get('aero_modeli') == 'vlm_tek_egri_v1':
+                if group['vlm'] and group['kapsam'] not in BIRLESIK_KUVVET_KAPSAMLARI:
                     stall = node['values']['alpha_stall_2d_deg']
                     points = sorted((a, c) for a, c in node['curve'].items() if a <= stall)
                     if any(c2 < c1 - 2e-5 for (_, c1), (_, c2) in zip(points, points[1:])):
                         raise LLTError('LLT CSV: VLM CL egrisi stall oncesi azaliyor.')
+                cdi_curve = node['cdi_inv_curve']
+                if cdi_curve and all(value is None for value in cdi_curve.values()):
+                    cdi_curve.clear()
+                if any(value is None for value in cdi_curve.values()):
+                    raise LLTError('LLT CSV: geometri/Re dugumunde CDi_inv egrisi eksik.')
                 if node['unavailable']:
                     self.errors.append({
                         'profil':profile(node['row']),
@@ -175,14 +300,18 @@ class LLTTable:
     def match(self, candidate):
         matches=[]
         geometry_id = text_field(candidate, 'vlm_geometri_id')
+        base_id = text_field(candidate, 'temel_aday_id')
         configuration_id = text_field(candidate, 'konfigurasyon_id')
+        extra = ek_geometri(candidate)
         for group in self.by_profile.get(profile(candidate),[]):
             row=group['row']
-            if geometry_id and group['geometry_id'] and group['geometry_id'] != geometry_id:
+            if geometry_id and group['geometry_id'] != geometry_id:
                 continue
-            if group['geometry_id'] and row.get('tail_arm_m') not in ('', None) and candidate.get('tail_arm_m') not in ('', None):
-                if not math.isclose(num(row, 'tail_arm_m'), num(candidate, 'tail_arm_m'), rel_tol=1e-7, abs_tol=6e-6):
-                    continue
+            if not geometry_id and base_id and group['base_ids'] and base_id not in group['base_ids']:
+                continue
+            if any(not math.isclose(value, extra[alan], rel_tol=1e-7, abs_tol=6e-6)
+                   for alan, value in group['extra'].items() if alan in extra):
+                continue
             if not all(math.isclose(num(row,a),num(candidate,b),rel_tol=1e-5,abs_tol=6e-6) for a,b in GEOMETRY.items()):
                 continue
             if self.flapped:
@@ -242,6 +371,7 @@ class LLTTable:
             raise LLTError('Alt sinir katsayisi gerekiyor; --llt-re-kontrol bu varsayimi reddeder.')
         refs={'w':used,'HT':hu,'VT':vu}
         meta={'llt_veri_kaynagi':self.source,'llt_katsayi_modu':'csv_alt_sinir_kabul' if (lower or ht_lower or vt_lower) else ('csv_re_interpolasyon' if lo!=hi else 'csv_tam_re'),
+              'aero_kuvvet_kapsami':group['kapsam'],
               'llt_Re_uyumlu':not (lower or ht_lower or vt_lower),'llt_Re_interpolasyon':lo!=hi,
               'llt_sabit_Re_varsayimi':lower or ht_lower or vt_lower,'llt_kanat_alt_sinir_varsayimi':lower,
               'llt_VT_alt_sinir_varsayimi':vt_lower,'llt_HT_alt_sinir_varsayimi':ht_lower,
@@ -256,9 +386,31 @@ class LLTTable:
             meta['llt_Re_'+p+'_kaynak']=refs[p];meta['llt_Re_'+p+'_kullanilan']=refs[p];meta['llt_Re_'+p+'_ucus']=target[p]
         wing=dict(curve=curve,e=v['e_oswald'],cl_max=v['CL_max_3d_tahmini'],stall=v['alpha_stall_2d_deg'],
                   Re_lo=lo,Re_hi=hi,slope=v['CL_alpha_3d_per_deg'],alpha_L0=v['alpha_L0_deg'])
+        if group['vlm']:
+            wing['cdi_modeli'] = VLM_CDI_MODELI
+        else:
+            cdi_a, cdi_b = a['cdi_inv_curve'], b['cdi_inv_curve']
+            if bool(cdi_a) != bool(cdi_b):
+                raise LLTError('LLT CSV: komsu Reynolds dugumlerinin birinde CDi_inv egrisi eksik.')
+            if cdi_a:
+                wing['cdi_inv_curve'] = {x: _at(cdi_a, x) + f * (_at(cdi_b, x) - _at(cdi_a, x)) for x in angles}
         tail=dict(e=v['e_HT'],slope=v['CL_alpha_HT_per_deg'],cl_max=v['CL_max_HT'],stall=v['alpha_stall_HT_deg'],
                   alpha_min=-abs(v['alpha_stall_HT_deg']),alpha_max=v['alpha_stall_HT_deg'],
                   Re_lo=hl,Re_hi=hh)
+        if group['kapsam'] in BIRLESIK_KUVVET_KAPSAMLARI:
+            polar_a, polar_b = (tuple(dict((x, row[i]) for x, row in node['birlesik_yukler'].items()) for i in range(3))
+                                for node in (a, b))
+            cdi_main, cl_ht, cdi_ht = (
+                {x: (1.0 - f) * _at(pa, x) + f * _at(pb, x) for x in angles}
+                for pa, pb in zip(polar_a, polar_b)
+            )
+            tail_area_ratio = num(candidate, 'S_HT_m2') / num(candidate, 'S_w_m2')
+            tail.update(cl_curve={x: cl / tail_area_ratio for x, cl in cl_ht.items()},
+                        cdi_ref_curve=cdi_ht, oturma_deg=group['HT_oturma_deg'], e=None)
+            alpha_left, alpha_right = max(angles[0], -2.0), min(angles[-1], 2.0)
+            if alpha_left < alpha_right:
+                tail['slope'] = (_at(tail['cl_curve'], alpha_right) - _at(tail['cl_curve'], alpha_left)) / (alpha_right - alpha_left)
+            wing.update(cdi_modeli=VLM_CDI_BIRLESIK, cdi_curve=cdi_main)
         record={**a['row'],**v};record['Re_aday']=used
         record['HT_alt_sinir_varsayimi']=ht_lower
         record['Re_HT_durumu']=('alt_sinir_sabit_katsayi' if ht_lower else

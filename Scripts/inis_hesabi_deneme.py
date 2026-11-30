@@ -21,7 +21,6 @@ Fiziksel Senaryo:
 from __future__ import annotations
 
 import argparse
-import bisect
 import csv
 import math
 import sys
@@ -35,13 +34,11 @@ if str(PROJE_KLASORU) not in sys.path:
     sys.path.insert(0, str(PROJE_KLASORU))
 
 from aday_pervane import csv_yaz, kimlik_alanlari, performans_adaylarini_hazirla
-from llt_csv_okuyucu import LLTError, LLTTable
+from llt_csv_okuyucu import LLTError, LLTTable, cl_at_alpha, kanat_cdi_hesapla, kuyruk_cl_hesapla, kuyruk_cdi_hesapla
 from tirmanis_hesabi import ModelError as TirmanisModelError
 from tirmanis_hesabi import calc_cd0, find_drag, wing_key
 
 MAX_AIRSPEED_40KTS_MS = 40.0 * 0.514444  # Kural T2.6.1: 40 kts = 20.5778 m/s
-LLT_K_FUS = 0.995
-LLT_K_VISC = 0.007
 
 
 class ModelError(ValueError):
@@ -78,113 +75,6 @@ def read_csv(path: Path) -> list[dict]:
     if not rows:
         raise ValueError(f"Bos CSV: {path}")
     return rows
-
-
-def bracket(values, target: float, label: str) -> tuple[float, float, float]:
-    xs = sorted(set(values))
-    if not xs or target < xs[0] - 1e-8 or target > xs[-1] + 1e-8:
-        raise ModelError("veri_araligi_disinda", f"{label}: hedef={target:g}, mevcut=[{xs[0]:g}..{xs[-1]:g}]")
-    target = min(max(target, xs[0]), xs[-1])
-    i = bisect.bisect_left(xs, target)
-    if i < len(xs) and abs(xs[i] - target) < 1e-8:
-        return xs[i], xs[i], 0.0
-    lo, hi = xs[i - 1], xs[i]
-    return lo, hi, (target - lo) / (hi - lo)
-
-
-def lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
-
-
-def interp_curve(curve: dict[float, float], alpha: float) -> float:
-    lo, hi, t = bracket(curve, alpha, "Hucum acisi")
-    return lerp(curve[lo], curve[hi], t)
-
-
-def _cdi_anahtari(row: dict, varsayilan_b_flap: float = 1.0) -> tuple[str, str, float, float]:
-    kanat = Path(str(row.get("kanat_airfoil") or row.get("profil") or "")).stem.strip().lower()
-    flap = Path(str(row.get("flap_airfoil") or (f"{kanat}_flap" if kanat else ""))).stem.strip().lower()
-    ar_w = round(float(row["AR_w"]), 4)
-    if row.get("flap_aciklik_orani") not in (None, ""):
-        oran = float(row["flap_aciklik_orani"])
-    else:
-        bw = float(row["b_w_m"])
-        b_flap = float(row["b_flap_m"]) if row.get("b_flap_m") not in (None, "") else min(varsayilan_b_flap, bw)
-        oran = b_flap / bw
-    return (kanat, flap, ar_w, round(oran, 4))
-
-
-def cdi_inv_tablosu_oku(path: Path) -> dict[tuple[str, str, float, float], dict[float, dict[float, float]]]:
-    """llt_flapli_coklu_re.csv icindeki opsiyonel CDi_inv sutununu indeksler (llt_csv_okuyucu ile geriye uyumlu)."""
-    indeks: dict[tuple[str, str, float, float], dict[float, dict[float, float]]] = {}
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        sample = stream.read(4096)
-        stream.seek(0)
-        delimiter = ";" if sample.splitlines()[0].count(";") > sample.splitlines()[0].count(",") else ","
-        reader = csv.DictReader(stream, delimiter=delimiter)
-        if not reader.fieldnames or "CDi_inv" not in reader.fieldnames:
-            return indeks
-        for row in reader:
-            if row.get("CDi_inv") in (None, ""):
-                continue
-            try:
-                key = _cdi_anahtari(row)
-                re_val = float(row.get("Re_aday") or row.get("Re_flapsiz"))
-                alpha_val = float(row["alpha_deg"])
-                cdi_inv = float(row["CDi_inv"])
-            except (KeyError, TypeError, ValueError):
-                continue
-            if math.isfinite(cdi_inv):
-                indeks.setdefault(key, {}).setdefault(re_val, {})[alpha_val] = cdi_inv
-    return indeks
-
-
-def cdi_inv_interpole_et(
-    cdi_index: dict,
-    aday: dict,
-    re_hedef: float,
-    alpha_deg: float,
-    varsayilan_b_flap: float = 1.0,
-) -> float | None:
-    if not cdi_index:
-        return None
-    try:
-        key = _cdi_anahtari(aday, varsayilan_b_flap=varsayilan_b_flap)
-    except (KeyError, TypeError, ValueError):
-        return None
-    re_map = cdi_index.get(key)
-    if not re_map:
-        return None
-    re_list = sorted(re_map.keys())
-    re_clamped = min(max(float(re_hedef), re_list[0]), re_list[-1])
-    lo, hi, t = bracket(re_list, re_clamped, "CDi_inv Re")
-    c_lo = interp_curve(re_map[lo], alpha_deg)
-    c_hi = interp_curve(re_map[hi], alpha_deg)
-    return lerp(c_lo, c_hi, t)
-
-
-def kanat_cdi_hesapla(
-    wing_eff: dict,
-    cl_w: float,
-    alpha_deg: float,
-    arw: float,
-    phi_d: float,
-    cdi_index: dict | None = None,
-    aday: dict | None = None,
-    re_hedef: float | None = None,
-    varsayilan_b_flap: float = 1.0,
-) -> tuple[float, str]:
-    """Kesit tanimli LLT CDi_inv(alpha) varsa onu kullanir; yoksa sabit Oswald fallback'ine doner."""
-    cdi_inv = None
-    if wing_eff.get("cdi_inv_curve"):
-        cdi_inv = interp_curve(wing_eff["cdi_inv_curve"], alpha_deg)
-    elif cdi_index and aday is not None and re_hedef is not None:
-        cdi_inv = cdi_inv_interpole_et(cdi_index, aday, re_hedef, alpha_deg, varsayilan_b_flap=varsayilan_b_flap)
-
-    if cdi_inv is not None and math.isfinite(cdi_inv):
-        return phi_d * (cdi_inv / LLT_K_FUS) + LLT_K_VISC * (cl_w ** 2), "kesit_tanimli_llt"
-
-    return phi_d * (cl_w ** 2) / (math.pi * arw * wing_eff["e"]), "oswald_fallback"
 
 
 def validate_geometry_consistency(aday: dict) -> None:
@@ -245,6 +135,7 @@ def solve_landing_for_mass(
     arw = aday_degeri_al(aday, "AR_w")
     arh = aday_degeri_al(aday, "AR_HT", "AR_h", varsayilan=4.0)
     b_flap = aday_degeri_al(aday, "b_flap_m", varsayilan=min(args.b_flap_m, bw))
+    aero_aday = {**aday, "b_flap_m": b_flap}
 
     flap_table = llt_cache["_csv_flap"]
     flap_local_cache: dict = {}
@@ -252,7 +143,7 @@ def solve_landing_for_mass(
     def state_at_re(re_val: float):
         if re_val not in flap_local_cache:
             velocity = re_val * args.mu / (args.rho * cw)
-            flap_local_cache[re_val] = flap_table.values_for(aday, velocity, args.rho, args.mu, args.llt_re_kontrol)
+            flap_local_cache[re_val] = flap_table.values_for(aero_aday, velocity, args.rho, args.mu, args.llt_re_kontrol)
         return flap_local_cache[re_val]
 
     # 1) Havada Yaklasma ve Teker Koyma: Flapli Inis Stall Hizi (V_S0)
@@ -286,8 +177,8 @@ def solve_landing_for_mass(
         llt_stall_alt_sinir_varsayimi=stall_meta["llt_kanat_alt_sinir_varsayimi"],
     )
 
-    cl_w_ldg = interp_curve(wing_eff["curve"], args.alpha_ldg)
-    cl_ht_ldg = tail_eff["slope"] * (args.alpha_ldg + args.kuyruk_oturma)
+    cl_w_ldg = cl_at_alpha(wing_eff["curve"], args.alpha_ldg)
+    cl_ht_ldg = kuyruk_cl_hesapla(tail_eff, args.alpha_ldg, args.kuyruk_oturma)
     cl_ldg = cl_w_ldg + (sh / sw) * cl_ht_ldg
 
     if args.h_kanat > 0:
@@ -301,13 +192,9 @@ def solve_landing_for_mass(
         alpha_deg=args.alpha_ldg,
         arw=arw,
         phi_d=phi_d,
-        cdi_index=llt_cache.get("_cdi_inv_flap"),
-        aday=aday,
-        re_hedef=cd0_info["Re_w"],
-        varsayilan_b_flap=args.b_flap_m,
     )
     llt_meta["cdi_kanat_modeli"] = cdi_kaynagi
-    cdi_ht = phi_d * (sh / sw) * (cl_ht_ldg ** 2) / (math.pi * arh * tail_eff["e"])
+    cdi_ht = kuyruk_cdi_hesapla(tail_eff, cl_ht_ldg, args.alpha_ldg, arh, sh / sw, phi_d)
     cdi_ldg = cdi_w + cdi_ht
 
     # Plain flap ek parazit suruklemesi (1 m aciklik, %30 veter, 30 derece sapma)
@@ -438,7 +325,6 @@ def calculate(mass_rows: list[dict], args) -> list[dict]:
     mass_rows = performans_adaylarini_hazirla(mass_rows, args.pervane)
     llt_flap_path = resolve_input(args.llt_flap, ["llt_flapli_coklu_re.csv"])
     flap_table = LLTTable.read(llt_flap_path, flapped=True)
-    cdi_inv_flap_index = cdi_inv_tablosu_oku(llt_flap_path)
     drag_flap = read_csv(
         resolve_input(
             args.drag_flap,
@@ -453,7 +339,6 @@ def calculate(mass_rows: list[dict], args) -> list[dict]:
     llt_cache = {
         "_csv_flap": flap_table,
         "_drag_flap": drag_flap_idx,
-        "_cdi_inv_flap": cdi_inv_flap_index,
     }
     base_landing_cache: dict[str, dict | Exception] = {}
 

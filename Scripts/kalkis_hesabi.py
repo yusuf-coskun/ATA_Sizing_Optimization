@@ -33,14 +33,12 @@ if str(ROOT) not in sys.path:
 if str(PROJE_KLASORU) not in sys.path:
     sys.path.insert(0, str(PROJE_KLASORU))
 
-from llt_csv_okuyucu import LLTTable, LLTError
+from llt_csv_okuyucu import LLTTable, LLTError, cl_at_alpha, kanat_cdi_hesapla, kuyruk_cl_hesapla, kuyruk_cdi_hesapla
 from tirmanis_hesabi import ModelError, find_drag, calc_cd0, wing_key
 from aday_pervane import (GERILIM_V, elektrik_gucu, kimlik_alanlari,
                             performans_adaylarini_hazirla)
 
 MAX_AIRSPEED_40KTS_MS = 40.0 * 0.514444  # Kural T2.6.1: 40 kts = 20.5778 m/s
-LLT_K_FUS = 0.995
-LLT_K_VISC = 0.007
 
 
 def hesapla_plain_flap_ek_cd0(
@@ -118,95 +116,6 @@ def lerp(a: float, b: float, t: float) -> float:
     return a + (b - a) * t
 
 
-def interp_curve(curve: dict[float, float], alpha: float) -> float:
-    lo, hi, t = bracket(curve, alpha, 'Hucum acisi')
-    return lerp(curve[lo], curve[hi], t)
-
-
-def _cdi_anahtari(row: dict) -> tuple[str, str, float, float]:
-    kanat = Path(str(row.get('kanat_airfoil') or row.get('profil') or '')).stem.strip().lower()
-    flap = Path(str(row.get('flap_airfoil') or (f'{kanat}_flap' if kanat else ''))).stem.strip().lower()
-    ar_w = round(float(row['AR_w']), 4)
-    if row.get('flap_aciklik_orani') not in (None, ''):
-        oran = float(row['flap_aciklik_orani'])
-    else:
-        bw = float(row['b_w_m'])
-        b_flap = float(row['b_flap_m']) if row.get('b_flap_m') not in (None, '') else min(1.0, bw)
-        oran = b_flap / bw
-    return (kanat, flap, ar_w, round(oran, 4))
-
-
-def cdi_inv_tablosu_oku(path: Path) -> dict[tuple[str, str, float, float], dict[float, dict[float, float]]]:
-    """llt_flapli_coklu_re.csv icindeki opsiyonel CDi_inv sutununu indeksler (llt_csv_okuyucu ile geriye uyumlu)."""
-    indeks: dict[tuple[str, str, float, float], dict[float, dict[float, float]]] = {}
-    with path.open(encoding='utf-8-sig', newline='') as stream:
-        sample = stream.read(4096)
-        stream.seek(0)
-        delimiter = ';' if sample.splitlines()[0].count(';') > sample.splitlines()[0].count(',') else ','
-        reader = csv.DictReader(stream, delimiter=delimiter)
-        if not reader.fieldnames or 'CDi_inv' not in reader.fieldnames:
-            return indeks
-        for row in reader:
-            if row.get('CDi_inv') in (None, ''):
-                continue
-            try:
-                key = _cdi_anahtari(row)
-                re_val = float(row.get('Re_aday') or row.get('Re_flapsiz'))
-                alpha_val = float(row['alpha_deg'])
-                cdi_inv = float(row['CDi_inv'])
-            except (KeyError, TypeError, ValueError):
-                continue
-            if math.isfinite(cdi_inv):
-                indeks.setdefault(key, {}).setdefault(re_val, {})[alpha_val] = cdi_inv
-    return indeks
-
-
-def cdi_inv_interpole_et(
-    cdi_index: dict,
-    aday: dict,
-    re_hedef: float,
-    alpha_deg: float,
-) -> float | None:
-    if not cdi_index:
-        return None
-    try:
-        key = _cdi_anahtari(aday)
-    except (KeyError, TypeError, ValueError):
-        return None
-    re_map = cdi_index.get(key)
-    if not re_map:
-        return None
-    re_list = sorted(re_map.keys())
-    re_clamped = min(max(float(re_hedef), re_list[0]), re_list[-1])
-    lo, hi, t = bracket(re_list, re_clamped, 'CDi_inv Re')
-    c_lo = interp_curve(re_map[lo], alpha_deg)
-    c_hi = interp_curve(re_map[hi], alpha_deg)
-    return lerp(c_lo, c_hi, t)
-
-
-def kanat_cdi_hesapla(
-    wing_eff: dict,
-    cl_w: float,
-    alpha_deg: float,
-    arw: float,
-    phi_d: float,
-    cdi_index: dict | None = None,
-    aday: dict | None = None,
-    re_hedef: float | None = None,
-) -> tuple[float, str]:
-    """Kesit tanimli LLT CDi_inv(alpha) varsa onu kullanir; yoksa sabit Oswald fallback'ine doner."""
-    cdi_inv = None
-    if wing_eff.get('cdi_inv_curve'):
-        cdi_inv = interp_curve(wing_eff['cdi_inv_curve'], alpha_deg)
-    elif cdi_index and aday is not None and re_hedef is not None:
-        cdi_inv = cdi_inv_interpole_et(cdi_index, aday, re_hedef, alpha_deg)
-
-    if cdi_inv is not None and math.isfinite(cdi_inv):
-        return phi_d * (cdi_inv / LLT_K_FUS) + LLT_K_VISC * (cl_w ** 2), 'kesit_tanimli_llt'
-
-    return phi_d * (cl_w ** 2) / (math.pi * arw * wing_eff['e']), 'oswald_fallback'
-
-
 def index_propellers(prop_rows: list[dict], throttle: float, voltage: float, mode: str) -> dict[str, dict[float, dict]]:
     prop_map: dict[str, dict[float, dict]] = {}
     for row in prop_rows:
@@ -256,13 +165,14 @@ def solve_takeoff_for_mass(
     arw = aday_degeri_al(aday, 'AR_w')
     arh = aday_degeri_al(aday, 'AR_HT', 'AR_h', varsayilan=4.0)
     b_flap = aday_degeri_al(aday, 'b_flap_m', varsayilan=min(getattr(args, 'b_flap_m', 1.0), bw))
+    aero_aday = {**aday, 'b_flap_m': b_flap, 'flap_airfoil': aday.get('flap_airfoil') or flap_profil}
 
     table = llt_cache['_csv']
     local_cache = {}
     def state_at_re(re_val):
         if re_val not in local_cache:
             velocity = re_val*args.mu/(args.rho*cw)
-            local_cache[re_val] = table.values_for(aday,velocity,args.rho,args.mu,args.llt_re_kontrol)
+            local_cache[re_val] = table.values_for(aero_aday, velocity, args.rho, args.mu, args.llt_re_kontrol)
         return local_cache[re_val]
     def get_flapped_wing(re_val):
         return state_at_re(re_val)[0]
@@ -294,8 +204,8 @@ def solve_takeoff_for_mass(
     llt_meta.update(llt_Re_w_stall=stall_meta['llt_Re_w_ucus'],
                     llt_stall_alt_sinir_varsayimi=stall_meta['llt_kanat_alt_sinir_varsayimi'])
 
-    cl_w_to = interp_curve(wing_eff['curve'], args.alpha_to)
-    cl_ht_to = tail_eff['slope'] * (args.alpha_to + args.kuyruk_oturma)
+    cl_w_to = cl_at_alpha(wing_eff['curve'], args.alpha_to)
+    cl_ht_to = kuyruk_cl_hesapla(tail_eff, args.alpha_to, args.kuyruk_oturma)
     cl_to = cl_w_to + (sh / sw) * cl_ht_to
 
     if args.h_kanat > 0:
@@ -309,12 +219,9 @@ def solve_takeoff_for_mass(
         alpha_deg=args.alpha_to,
         arw=arw,
         phi_d=phi_d,
-        cdi_index=llt_cache.get('_cdi_inv'),
-        aday=aday,
-        re_hedef=cd0_info['Re_w'],
     )
     llt_meta['cdi_kanat_modeli'] = cdi_kaynagi
-    cdi_ht = phi_d * (sh / sw) * (cl_ht_to ** 2) / (math.pi * arh * tail_eff['e'])
+    cdi_ht = kuyruk_cdi_hesapla(tail_eff, cl_ht_to, args.alpha_to, arh, sh / sw, phi_d)
     cdi_to = cdi_w + cdi_ht
     # Plain flap ek parazit suruklemesi (1 m aciklik, %30 veter, 30 derece sapma)
     cd0_flap_ek = hesapla_plain_flap_ek_cd0(
@@ -431,12 +338,11 @@ def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], arg
     flapsiz_indeks = flapli_indeks = None
     llt_path = resolve_input(args.llt,['llt_flapli_coklu_re.csv'])
     table = LLTTable.read(llt_path,flapped=True)
-    cdi_inv_index = cdi_inv_tablosu_oku(llt_path)
     drags=read_csv(resolve_input(args.drag,
     ['openvsp_llt_flapli_aday_ozet.csv','openvsp_llt_flapli_polar_detay.csv']))
     drag_index={}
     for row in drags: drag_index.setdefault(wing_key(row),[]).append(row)
-    llt_cache={'_csv':table,'_drag':drag_index,'_cdi_inv':cdi_inv_index}
+    llt_cache={'_csv':table,'_drag':drag_index}
 
     output = []
     aday_sayaci = 0

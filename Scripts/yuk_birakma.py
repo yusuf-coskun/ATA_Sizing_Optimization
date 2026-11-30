@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from aday_pervane import GERILIM_V, csv_yaz, kimlik_alanlari, performans_adaylarini_hazirla
-from llt_csv_okuyucu import LLTTable, LLTError
+from llt_csv_okuyucu import LLTTable, LLTError, kanat_cdi_hesapla, kuyruk_cdi_hesapla
 from tirmanis_hesabi import (ModelError, number, read_csv, wing_key, find_drag,
                             calc_cd0, operating_point, prop_at_speed, required_power)
 
@@ -128,8 +128,9 @@ class AdayModeli:
             normal_force = mass*(a.g+az)*math.cos(gamma)
             needed_cl = normal_force/(q*self.sw)
             alpha, cw, ct, cl = operating_point(wing,tail,needed_cl,self.sh/self.sw,a.kuyruk_oturma)
-            cdi_w = cw*cw/(math.pi*self.arw*wing['e'])
-            cdi_h = self.sh/self.sw*ct*ct/(math.pi*self.arh*tail['e'])
+            cdi_w, cdi_kaynagi = kanat_cdi_hesapla(wing, cw, alpha, self.arw, 1.0)
+            cdi_h = kuyruk_cdi_hesapla(tail, ct, alpha, self.arh, self.sh/self.sw)
+            out['cdi_kanat_modeli'] = cdi_kaynagi
             cd = cd0['CD0_toplam']+cdi_w+cdi_h
             drag = q*self.sw*cd
             along_weight = weight*math.sin(gamma)

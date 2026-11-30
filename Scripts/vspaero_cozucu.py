@@ -690,6 +690,8 @@ def _kanat_yuk_polarini_oku(
 
     kanat_cl: List[float] = []
     kanat_cdi: List[float] = []
+    kuyruk_cl: List[float] = []
+    kuyruk_cdi: List[float] = []
     for i, beklenen_alfa in enumerate(beklenen_acilar):
         alfa = min(durumlar, key=lambda a: abs(a - beklenen_alfa))
         yukler = np.asarray(durumlar[alfa], dtype=float)
@@ -725,8 +727,8 @@ def _kanat_yuk_polarini_oku(
             return agirlik @ seritler[:, 6:8]
 
         cl_w, cdi_w = kuvvet_katsayilari(bilesenler["kanat"])
+        cl_ht, cdi_ht = kuvvet_katsayilari(bilesenler["kuyruk"])
         if not govde_dahil:
-            cl_ht, cdi_ht = kuvvet_katsayilari(bilesenler["kuyruk"])
             if not np.allclose(
                 (cl_w + cl_ht, cdi_w + cdi_ht),
                 (toplam["CL"][i], toplam["CDi"][i]),
@@ -735,7 +737,10 @@ def _kanat_yuk_polarini_oku(
                 raise ValueError(f".lod kanat ve kuyruk kuvvetleri .polar toplamıyla uyuşmuyor: alfa={alfa:g}°.")
         kanat_cl.append(float(cl_w))
         kanat_cdi.append(float(cdi_w))
-    return {"alfa": beklenen_acilar, "CL": np.asarray(kanat_cl), "CDi": np.asarray(kanat_cdi)}
+        kuyruk_cl.append(float(cl_ht))
+        kuyruk_cdi.append(float(cdi_ht))
+    return {"alfa": beklenen_acilar, "CL": np.asarray(kanat_cl), "CDi": np.asarray(kanat_cdi),
+            "CL_HT": np.asarray(kuyruk_cl), "CDi_HT": np.asarray(kuyruk_cdi)}
 
 
 def _polar_dosyasini_bul(vsp3_yolu: Path, baslangic_zamani: Optional[float] = None) -> Optional[Path]:
@@ -1223,6 +1228,9 @@ def vspaero_api_coz(
         "polar_CDi": ";".join(f"{x:.6f}" for x in polar["CDi"]),
         "polar_CL_toplam": ";".join(f"{x:.5f}" for x in toplam_polar["CL"]),
         "polar_CDi_toplam": ";".join(f"{x:.6f}" for x in toplam_polar["CDi"]),
+        **({"polar_CL_HT_kanat_ref": ";".join(f"{x:.8f}" for x in polar["CL_HT"]),
+            "polar_CDi_HT_kanat_ref": ";".join(f"{x:.8f}" for x in polar["CDi_HT"]),
+            "HT_oturma_deg": 0.0} if kuyruk_dahil else {}),
         "yontem": yontem,
         "span_panel": _SPAN_PANEL or "varsayilan",
         "uc_sik": uc_sik if uc_sik else "varsayilan",

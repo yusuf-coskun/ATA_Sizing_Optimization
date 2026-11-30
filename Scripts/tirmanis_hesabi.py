@@ -17,7 +17,8 @@ from pathlib import Path
 from aday_pervane import (GERILIM_V, elektrik_gucu, kimlik_alanlari,
                          performans_adaylarini_hazirla)
 
-from llt_csv_okuyucu import LLTTable, LLTError
+from llt_csv_okuyucu import (LLTTable, LLTError, kanat_cdi_hesapla, kuyruk_aci_araligi,
+                              kuyruk_cdi_hesapla, kuyruk_cl_hesapla)
 
 ROOT = Path(__file__).resolve().parent
 
@@ -127,14 +128,17 @@ def calc_cd0(mass: dict, drag: dict, velocity: float, rho: float, mu: float) -> 
 
 def operating_point(wing: dict, tail: dict, required: float, area_ratio: float, incidence: float) -> tuple:
     curve = wing['curve']
-    low = max(min(curve), tail['alpha_min']-incidence)
-    high = min(max(curve), wing['stall'], tail['alpha_max']-incidence, tail['stall']-incidence)
+    tail_low, tail_high = kuyruk_aci_araligi(tail, incidence)
+    if 'cl_curve' not in tail:
+        tail_high = min(tail_high, tail['stall'] - incidence)
+    low = max(min(curve), tail_low)
+    high = min(max(curve), wing['stall'], tail_high)
     if high <= low:
         raise ModelError('cl_araligi_disinda', 'Gecerli ortak aci araligi yok.')
     angles = sorted({low, high} | {a for a in curve if low <= a <= high})
     def components(alpha):
         cw = interp_curve(curve, alpha)
-        ct = tail['slope']*(alpha+incidence)
+        ct = kuyruk_cl_hesapla(tail, alpha, incidence)
         return cw, ct, cw+area_ratio*ct
     for left, right in zip(angles, angles[1:]):
         c0, c1 = components(left)[2], components(right)[2]
@@ -246,9 +250,10 @@ def calculate(mass_rows, wing_index, drag_rows, prop_rows, args):
                        Re_w_alt=wing['Re_lo'],Re_w_ust=wing['Re_hi'],
                        Re_HT_alt=tail['Re_lo'],Re_HT_ust=tail['Re_hi'])
             alpha,cw,ct,total = operating_point(wing,tail,required,sh/sw,args.kuyruk_oturma)
-            cdiw = cw*cw/(math.pi*arw*wing['e'])
-            cdih_surface = ct*ct/(math.pi*arh*tail['e'])
-            cdih = (sh/sw)*cdih_surface
+            cdiw, cdi_kaynagi = kanat_cdi_hesapla(wing, cw, alpha, arw, 1.0)
+            cdih = kuyruk_cdi_hesapla(tail, ct, alpha, arh, sh/sw)
+            cdih_surface = cdih / (sh/sw)
+            out['cdi_kanat_modeli'] = cdi_kaynagi
             cd = out['CD0_toplam']+cdiw+cdih
             drag_force = dynamic*sw*cd
             climb_force = weight*math.sin(gamma)
