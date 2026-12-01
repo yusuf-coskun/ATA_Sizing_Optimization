@@ -46,6 +46,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
+from vlm_verim import TOPLAM_CD_MODELI, VISCOUS_DRAG_FACTOR, verim_aci_noktalari, verim_katsayilari
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
@@ -1174,15 +1175,24 @@ def vspaero_api_coz(
             raise RuntimeError(f"VSPAERO CDi verisinden e hesaplanamadı (bayraklar: {', '.join(bayraklar)}).")
         e_span = float("nan")
         e_oswald_duzeltilmis = float("nan")
+        verim = {"e_span_ham": e_span, "e_span": e_span, "e_effective": e_span,
+                 "govde_verim_carpani": float(viskoz_e_carpani),
+                 "viscous_drag_factor": VISCOUS_DRAG_FACTOR,
+                 "toplam_cd_modeli": TOPLAM_CD_MODELI}
     else:
         # [v5] Düz kanatta e_span <= 1 (Munk); ağ testi netleşene kadar 1.0 ile sınırlı.
         # [v4] Tablolardaki LLT/NumPy e'si ampirik viskoz terim içerir -> aynı düzeltme:
         #      1/e = 1/(0.995·e_span) + 0.007·π·AR
-        e_span = float(np.clip(e_ham, 0.30, 1.00))
-        e_oswald_duzeltilmis = 1.0 / (1.0 / (float(viskoz_e_carpani) * e_span) + 0.007 * math.pi * ar_w)  # [DEĞİŞİKLİK 2026-11-19 v9 | tam akışta gövde] k parametre
+        verim = verim_katsayilari(e_ham, ar_w, viskoz_e_carpani)
+        e_span = verim["e_span"]
+        e_oswald_duzeltilmis = verim["e_effective"]
     e_kirpildi = math.isfinite(e_ham) and (e_ham > 1.0 or e_ham < 0.30)
     if e_kirpildi:
         bayraklar.append("e_kirpildi")
+    cl_egri_adi, cdi_egri_adi = (("CLw", "CDiw") if e_kaynak_etiketi.startswith("iz")
+                                  and "CLw" in polar and "CDiw" in polar else ("CL", "CDi"))
+    verim_egri = verim_aci_noktalari(
+        zip(polar["alfa"], polar[cl_egri_adi], polar[cdi_egri_adi]), ar_w, viskoz_e_carpani)
 
     # CL_max: VSPAERO'dan gelmez -> eski kodla aynı 2B ağırlıklı tahmin
     cl_max_flap_kesit = cl_max_flap_2d if (cl_max_flap_2d and cl_max_flap_2d > 0.1) else cl_max_2d
@@ -1201,6 +1211,8 @@ def vspaero_api_coz(
         "CL_alpha_3d_per_deg": _y(kats["CL_alpha_3d_per_deg"]),
         "alpha_L0_deg": _y(kats["alpha_L0_deg"], 4),
         "e_oswald": _y(e_oswald_duzeltilmis, 5),
+        **verim,
+        **verim_egri,
         "e_span_vspaero_ham": _y(e_ham, 5),
         "e_kaynagi": e_kaynak_etiketi,                       # [DEĞİŞİKLİK 2026-11-19 v8 | iz e + Richardson]
         "e_yuzey": _y(e_yuzey, 5),                           # [DEĞİŞİKLİK 2026-11-19 v8 | iz e + Richardson] eski (yüzey) e, karşılaştırma için
@@ -1267,11 +1279,10 @@ def vspaero_api_coz_richardson(n_kaba: int = 24, n_ince: int = 48, **kw: Any) ->
     kanat_yuzeyi = r_ince["e_kaynagi"] == "kanat_yuzeyi_lod"
     if not kanat_yuzeyi and math.isfinite(e1) and math.isfinite(e2):
         e_inf = e2 + (e2 - e1) / (oran - 1.0)
-        e_span = float(np.clip(e_inf, 0.30, 1.00))
         b_w, s_w = float(kw["b_w"]), float(kw["s_w"])
         ar_w = b_w ** 2 / max(s_w, 1e-9)
         _k = float(kw.get("viskoz_e_carpani", 0.995))  # [DEĞİŞİKLİK 2026-11-19 v9 | tam akışta gövde]
-        sonuc["e_oswald"] = round(1.0 / (1.0 / (_k * e_span) + 0.007 * math.pi * ar_w), 5)
+        sonuc.update(verim_katsayilari(e_inf, ar_w, _k))
         sonuc["e_span_vspaero_ham"] = round(e_inf, 5)
         sonuc["e_kirpildi"] = bool(e_inf > 1.0 or e_inf < 0.30)
         kalite = [k for k in str(sonuc.get("kalite", "ok")).split(";")

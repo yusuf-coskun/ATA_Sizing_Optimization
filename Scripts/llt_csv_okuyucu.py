@@ -336,12 +336,56 @@ class LLTTable:
             raise LLTError('CSV kuyruk profilini belirtmiyor; mevcut uretici NACA0010. Farkli kuyruk kabul edilmedi.')
         return group
 
+    def _wing_state(self, group, reynolds):
+        nodes = group['nodes']
+        allow_lower = self.flapped and math.isclose(min(nodes), 150000.0, abs_tol=1e-6)
+        lo, hi, f, used = _bounds(nodes, reynolds, allow_lower=allow_lower)
+        a, b = nodes[lo], nodes[hi]
+        left = max(min(a['curve']), min(b['curve']))
+        right = min(max(a['curve']), max(b['curve']))
+        angles = sorted({x for x in a['curve'].keys() | b['curve'].keys() if left <= x <= right})
+        if len(angles) < 2:
+            raise LLTError('Re komsularinda ortak alpha araligi yok.')
+
+        def curve_between(first, second):
+            return {x: _at(first, x) + f * (_at(second, x) - _at(first, x)) for x in angles}
+
+        kanat_alanlari = {'e': 'e_oswald', 'cl_max': 'CL_max_3d_tahmini', 'stall': 'alpha_stall_2d_deg',
+                          'slope': 'CL_alpha_3d_per_deg', 'alpha_L0': 'alpha_L0_deg'}
+        wing = {name: a['values'][col] + f * (b['values'][col] - a['values'][col]) for name, col in kanat_alanlari.items()}
+        wing.update(curve=curve_between(a['curve'], b['curve']), Re_lo=lo, Re_hi=hi, Re_used=used)
+        coupled_tail = None
+        if group['kapsam'] in BIRLESIK_KUVVET_KAPSAMLARI:
+            cdi_main, cl_ht, cdi_ht = (
+                curve_between({x: row[i] for x, row in a['birlesik_yukler'].items()},
+                              {x: row[i] for x, row in b['birlesik_yukler'].items()})
+                for i in range(3)
+            )
+            wing.update(cdi_modeli=VLM_CDI_BIRLESIK, cdi_curve=cdi_main)
+            coupled_tail = cl_ht, cdi_ht
+        elif group['vlm']:
+            wing['cdi_modeli'] = VLM_CDI_MODELI
+        else:
+            cdi_a, cdi_b = a['cdi_inv_curve'], b['cdi_inv_curve']
+            if bool(cdi_a) != bool(cdi_b):
+                raise LLTError('LLT CSV: komsu Reynolds dugumlerinin birinde CDi_inv egrisi eksik.')
+            if cdi_a:
+                wing['cdi_inv_curve'] = curve_between(cdi_a, cdi_b)
+        return wing, (lo, hi, f, used), coupled_tail
+
+    def wing_at_re(self, candidate, reynolds):
+        """Drag tabloları ve performans fazları için aynı kanat eğrisi ve Re sınırları."""
+        if not math.isfinite(reynolds) or reynolds <= 0.0:
+            raise LLTError('Kanat Reynolds sayisi pozitif/sonlu olmali.')
+        wing, _, _ = self._wing_state(self.match(candidate), reynolds)
+        return wing
+
     def values_for(self, candidate, velocity, rho, mu, strict_re=False):
         if any(not math.isfinite(x) or x<=0 for x in (velocity,rho,mu)):
             raise LLTError('Hiz, yogunluk ve viskozite pozitif/sonlu olmali.')
         group=self.match(candidate)
         target={p:rho*velocity*num(candidate,c)/mu for p,c in [('w','c_root_w_m'),('HT','c_root_HT_m'),('VT','c_root_VT_m')]}
-        lo,hi,f,used=_bounds(group['nodes'],target['w'],allow_lower=(self.flapped and math.isclose(min(group['nodes']),150000.0,abs_tol=1e-6)))
+        wing, (lo, hi, f, used), coupled_tail = self._wing_state(group, target['w'])
         a,b=group['nodes'][lo],group['nodes'][hi]
         # Eksik düğümleri atlayıp daha uzak Re noktaları arasında interpolasyon yapma.
         for re_node in dict.fromkeys((lo, hi)):
@@ -351,10 +395,6 @@ class LLTTable:
                     f'{self.source}: {profile(candidate)}, kanat Re={re_node:g}; '
                     f'kuyruk katsayilari kullanilamiyor: {node["unavailable"]}')
         v={k:a['values'][k]+f*(b['values'][k]-a['values'][k]) for k in a['values']}
-        left=max(min(a['curve']),min(b['curve'])); right=min(max(a['curve']),max(b['curve']))
-        angles=sorted({x for x in set(a['curve'])|set(b['curve']) if left<=x<=right})
-        if len(angles)<2: raise LLTError('Re komsularinda ortak alpha araligi yok.')
-        curve={x:_at(a['curve'],x)+f*(_at(b['curve'],x)-_at(a['curve'],x)) for x in angles}
         hl,hh,hf,hu=_bounds(group['ht_nodes'],target['HT'],allow_lower=True)
         ha,hb=group['ht_nodes'][hl],group['ht_nodes'][hh]
         for k,x,y in zip(TAIL_COEFFICIENTS['HT'],ha,hb):
@@ -384,33 +424,17 @@ class LLTTable:
                  f'VT Re={target["VT"]:.1f}, alt sinir {vu:.1f} katsayilari kullanildi.' if vt_lower else ''] if s)}
         for p in refs:
             meta['llt_Re_'+p+'_kaynak']=refs[p];meta['llt_Re_'+p+'_kullanilan']=refs[p];meta['llt_Re_'+p+'_ucus']=target[p]
-        wing=dict(curve=curve,e=v['e_oswald'],cl_max=v['CL_max_3d_tahmini'],stall=v['alpha_stall_2d_deg'],
-                  Re_lo=lo,Re_hi=hi,slope=v['CL_alpha_3d_per_deg'],alpha_L0=v['alpha_L0_deg'])
-        if group['vlm']:
-            wing['cdi_modeli'] = VLM_CDI_MODELI
-        else:
-            cdi_a, cdi_b = a['cdi_inv_curve'], b['cdi_inv_curve']
-            if bool(cdi_a) != bool(cdi_b):
-                raise LLTError('LLT CSV: komsu Reynolds dugumlerinin birinde CDi_inv egrisi eksik.')
-            if cdi_a:
-                wing['cdi_inv_curve'] = {x: _at(cdi_a, x) + f * (_at(cdi_b, x) - _at(cdi_a, x)) for x in angles}
         tail=dict(e=v['e_HT'],slope=v['CL_alpha_HT_per_deg'],cl_max=v['CL_max_HT'],stall=v['alpha_stall_HT_deg'],
                   alpha_min=-abs(v['alpha_stall_HT_deg']),alpha_max=v['alpha_stall_HT_deg'],
                   Re_lo=hl,Re_hi=hh)
-        if group['kapsam'] in BIRLESIK_KUVVET_KAPSAMLARI:
-            polar_a, polar_b = (tuple(dict((x, row[i]) for x, row in node['birlesik_yukler'].items()) for i in range(3))
-                                for node in (a, b))
-            cdi_main, cl_ht, cdi_ht = (
-                {x: (1.0 - f) * _at(pa, x) + f * _at(pb, x) for x in angles}
-                for pa, pb in zip(polar_a, polar_b)
-            )
+        if coupled_tail is not None:
+            cl_ht, cdi_ht = coupled_tail
             tail_area_ratio = num(candidate, 'S_HT_m2') / num(candidate, 'S_w_m2')
             tail.update(cl_curve={x: cl / tail_area_ratio for x, cl in cl_ht.items()},
                         cdi_ref_curve=cdi_ht, oturma_deg=group['HT_oturma_deg'], e=None)
-            alpha_left, alpha_right = max(angles[0], -2.0), min(angles[-1], 2.0)
+            alpha_left, alpha_right = max(min(cl_ht), -2.0), min(max(cl_ht), 2.0)
             if alpha_left < alpha_right:
                 tail['slope'] = (_at(tail['cl_curve'], alpha_right) - _at(tail['cl_curve'], alpha_left)) / (alpha_right - alpha_left)
-            wing.update(cdi_modeli=VLM_CDI_BIRLESIK, cdi_curve=cdi_main)
         record={**a['row'],**v};record['Re_aday']=used
         record['HT_alt_sinir_varsayimi']=ht_lower
         record['Re_HT_durumu']=('alt_sinir_sabit_katsayi' if ht_lower else

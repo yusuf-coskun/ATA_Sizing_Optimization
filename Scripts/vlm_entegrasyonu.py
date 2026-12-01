@@ -69,6 +69,7 @@ from aday_siralama import (
     dosya_yolu_coz,
     FAZ_DOSYALARI,
     KOSU_KAYDI_ADI,
+    faz_kosusu_baslat,
     faz_kosusu_kaydet,
     llt_fazlarini_yenile,
     gorev_enerji_butcesini_hesapla,
@@ -77,8 +78,10 @@ from aday_siralama import (
     sayi_al as _ham_sayi_al,
     uygunluk_durumlarini_birlestir,
     uygunluk_sayim_metni,
+    siralama_ayarlari_al,
 )
 from llt_csv_okuyucu import ESKI_LLT_CDI_ALANLARI, VLM_AERO_MODELI, VLM_CDI_MODELI, VLM_CDI_BIRLESIK, cdi_cl_e
+from vlm_verim import cdi_duzeltilmis, verim_aci_noktalari, verim_katsayilari
 
 # [DEĞİŞİKLİK 2026-11-18 | Görev A] Yeni VSPAERO modülü (OpenVSP Python API ile).
 # Eski elle yazılan .vspaero akışının yerine geçti; ayrıntılar vspaero_cozucu.py başında.
@@ -447,25 +450,28 @@ def numpy_3d_vlm_coz(
     alphas_arr = np.asarray(alpha_list_deg, dtype=float)
     if not np.all(np.isfinite(alphas_arr)) or len(np.unique(alphas_arr)) < 2:
         raise ValueError("NumPy VLM Oswald hesabı için en az iki farklı sonlu hücum açısı gerekli.")
+    n_harmonics = min(13, n_span_even // 2)
+    harmonics = [2 * k + 1 for k in range(n_harmonics)]
+    sin_mat = np.column_stack([np.sin(n * theta_wing) for n in harmonics])
+
+    def ham_e_span(gamma_strip: np.ndarray, cl_wing: float) -> Optional[float]:
+        if abs(cl_wing) <= 0.08:
+            return None
+        a_coeffs, _, _, _ = np.linalg.lstsq(sin_mat, gamma_strip / (2.0 * b_w), rcond=None)
+        if abs(a_coeffs[0]) <= 1e-7:
+            return None
+        delta_ind = float(sum(n * (a_coeffs[idx] / a_coeffs[0]) ** 2
+                              for idx, n in enumerate(harmonics[1:], start=1)))
+        return 1.0 / (1.0 + delta_ind)
+
     for alpha_deg in alpha_list_deg:
         alpha_rad = math.radians(float(alpha_deg))
         gamma_strip = gamma_strip_basis @ [math.cos(alpha_rad), math.sin(alpha_rad)]
 
         cl_wing = float((2.0 / s_w) * np.sum(gamma_strip * dy_wing))
 
-        if abs(cl_wing) > 0.08:
-            n_harmonics = min(13, n_span_even // 2)
-            harmonics = [2 * k + 1 for k in range(n_harmonics)]
-            sin_mat = np.column_stack([np.sin(n * theta_wing) for n in harmonics])
-            a_coeffs, _, _, _ = np.linalg.lstsq(sin_mat, gamma_strip / (2.0 * b_w), rcond=None)
-            if abs(a_coeffs[0]) > 1e-7:
-                delta_ind = float(
-                    np.sum([n * ((a_coeffs[idx] / a_coeffs[0]) ** 2) for idx, n in enumerate(harmonics[1:], start=1)])
-                )
-                e_inv = (1.0 + delta_ind) / 0.995 + 0.007 * math.pi * ar_w
-                e_vlm = float(np.clip(1.0 / max(e_inv, 1e-6), 0.45, 0.99))
-            else:
-                e_vlm = 0.80
+        e_vlm = ham_e_span(gamma_strip, cl_wing)
+        if e_vlm is not None:
             e_noktalari.append((float(alpha_deg), e_vlm))
 
             cl_local = (2.0 * gamma_strip) / c_w
@@ -473,10 +479,19 @@ def numpy_3d_vlm_coz(
             peak_ratio = float(np.max(np.abs(cl_local)) / mean_cl)
             peak_ratios.append(peak_ratio)
 
-    e_secimi = [e for alfa, e in e_noktalari if 1.5 <= alfa <= 6.5]
-    if not e_secimi:
-        e_secimi = [e for _, e in e_noktalari]
-    e_oswald_vlm = float(np.mean(e_secimi)) if e_secimi else 0.82
+    # Referans e, kullanıcının tarama açıları değişince kaymamalı.
+    referans = None
+    for alfa_ref in (4.0, 6.0, 2.0, 8.0, 0.0):
+        rad = math.radians(alfa_ref)
+        gamma_ref = gamma_strip_basis @ [math.cos(rad), math.sin(rad)]
+        cl_ref = float((2.0 / s_w) * np.sum(gamma_ref * dy_wing))
+        e_ref = ham_e_span(gamma_ref, cl_ref)
+        if e_ref is not None:
+            referans = alfa_ref, e_ref
+            break
+    if referans is None:
+        raise ValueError("NumPy VLM inviskid e_span için geçerli referans CL noktası bulunamadı.")
+    verim = verim_katsayilari(referans[1], ar_w)
     peak_cl_ratio = float(np.mean(peak_ratios)) if peak_ratios else 1.07
 
     return {
@@ -484,7 +499,11 @@ def numpy_3d_vlm_coz(
         "kuvvet_kapsami": "kanat",
         "CL_alpha_3d_per_deg": round(slope_per_deg, 6),
         "alpha_L0_deg": round(alpha_l0_vlm, 4),
-        "e_oswald": round(e_oswald_vlm, 5),
+        **verim,
+        "e_referans_alpha_deg": referans[0],
+        "e_span_alpha_noktalari": ";".join(f"{alpha:g}:{e:.8g}" for alpha, e in e_noktalari),
+        "e_effective_alpha_noktalari": ";".join(
+            f"{alpha:g}:{verim_katsayilari(e, ar_w)['e_effective']:.8g}" for alpha, e in e_noktalari),
         "CL_max_3d_tahmini": round(cl_max_3d_vlm, 5),
         "CL_max_kaynak": "numpy_vlm_ilk_kesit_stall_tahmini",
         "alpha_stall_VLM_deg": round(math.degrees(stall_rad), 6),
@@ -594,13 +613,12 @@ def aerosandbox_vlm_coz(
     if not all(math.isfinite(deger) for deger in (*cls, *cds)) or cl_alpha_per_deg <= 0:
         raise ValueError(f"AeroSandbox geçerli bir CL/CD eğrisi üretemedi: {profil}.")
 
-    alpha_l0_flap = alpha_l0_2d_deg if alpha_l0_flap_2d_deg is None else alpha_l0_flap_2d_deg
-    alpha_l0_eff = (1.0 - flap_orani) * alpha_l0_2d_deg + flap_orani * alpha_l0_flap
+    alpha_l0_eff = -cls[0] / cl_alpha_per_deg
     ar_w = b_w ** 2 / max(s_w, 1e-6)
-    if abs(cls[1]) > 0.05 and cds[1] > 1e-6:
-        e_oswald = float(np.clip(cls[1] ** 2 / (math.pi * ar_w * cds[1]), 0.50, 0.98))
-    else:
-        e_oswald = 0.82
+    if abs(cls[1]) <= 0.05 or cds[1] <= 1e-6:
+        raise ValueError(f"AeroSandbox inviskid e_span için geçerli 4° CL/CDi noktası yok: {profil}.")
+    verim = verim_katsayilari(cls[1] ** 2 / (math.pi * ar_w * cds[1]), ar_w)
+    verim_egri = verim_aci_noktalari(zip(alphas, cls, cds), ar_w)
 
     cl_max_flap = cl_max_flap_2d if cl_max_flap_2d is not None and cl_max_flap_2d > 0.1 else cl_max_2d
     cl_max_eff_2d = (1.0 - flap_orani) * cl_max_2d + flap_orani * cl_max_flap
@@ -611,7 +629,9 @@ def aerosandbox_vlm_coz(
         "kuvvet_kapsami": "kanat",
         "CL_alpha_3d_per_deg": round(cl_alpha_per_deg, 6),
         "alpha_L0_deg": round(alpha_l0_eff, 4),
-        "e_oswald": round(e_oswald, 5),
+        **verim,
+        **verim_egri,
+        "e_referans_alpha_deg": 4.0,
         "CL_max_3d_tahmini": round(cl_max_3d_tahmini, 5),
         "peak_cl_ratio": 1.087,
         "flap_aciklik_orani": round(flap_orani, 4),
@@ -1342,7 +1362,11 @@ def _birlesik_yukler(vlm: Dict[str, Any], alpha: float) -> Optional[Dict[str, fl
     if not angles[0] <= alpha <= angles[-1]:
         return None
     cl, cdi, cl_ht, cdi_ht = (float(np.interp(alpha, angles, polar[:, i])) for i in range(1, 5))
-    return {"CL_toplam": cl, "CDi_toplam": cdi, "CL_HT_kanat_ref": cl_ht, "CDi_HT_kanat_ref": cdi_ht,
+    # Polar CDi inviskiddir. Düzeltme yalnız burada uygulanır; tüketiciler
+    # yayımlanan yükleri yeniden değiştirmez.
+    k = float(vlm["govde_verim_carpani"])
+    return {"CL_toplam": cl, "CDi_toplam": cdi_duzeltilmis(cdi, cl, k),
+            "CL_HT_kanat_ref": cl_ht, "CDi_HT_kanat_ref": cdi_duzeltilmis(cdi_ht, cl_ht, k),
             "HT_oturma_deg": float(vlm["HT_oturma_deg"])}
 
 
@@ -1353,6 +1377,11 @@ def _vlm_cdi_modelini_yaz(row: Dict[str, Any], vlm: Dict[str, Any], yukler: Opti
     kapsam = "kanat_govde" if vlm.get("govde_dahil") else "kanat"
     row["kuvvet_kapsami"] = f"{kapsam}_ht" if yukler is not None else kapsam
     row["CDi_modeli"] = VLM_CDI_BIRLESIK if yukler is not None else VLM_CDI_MODELI
+    for alan in ("e_span_ham", "e_span", "e_effective", "e_referans_alpha_deg",
+                 "e_span_alpha_noktalari", "e_effective_alpha_noktalari",
+                 "govde_verim_carpani", "viscous_drag_factor", "toplam_cd_modeli", "e_kirpildi"):
+        if alan in vlm:
+            row[alan] = vlm[alan]
     if yukler is not None:
         row.update({alan: f"{deger:.12g}" for alan, deger in yukler.items()})
 
@@ -1858,6 +1887,7 @@ def performans_modullerini_vlm_ile_calistir(
     args: argparse.Namespace,
     vlm_haritasi: Optional[Dict[GeometriAnahtari, Dict[str, Any]]] = None,
     secilen_kutle_satirlari: Optional[List[Dict[str, Any]]] = None,
+    siralama_ayarlari: Optional[Dict[str, Any]] = None,
 ) -> Iterator[Dict[str, Path]]:
     """
     Kalkış, tırmanış, seyir, yük bırakma ve iniş performans modüllerini
@@ -1887,6 +1917,7 @@ def performans_modullerini_vlm_ile_calistir(
         faz_klasoru = Path(gecici)
         faz_ciktilari = _vlm_performans_fazlarini_calistir(
             faz_klasoru, vlm_dosya_yollari, itki_yolu, vlm_kutle_satirlari,
+            siralama_ayarlari=siralama_ayarlari,
         )
         yield faz_ciktilari
         # Sıralama da başarıyla tamamlandığında faz setini yayımla.
@@ -1907,6 +1938,8 @@ def _vlm_performans_fazlarini_calistir(
     vlm_dosya_yollari: Dict[str, Path],
     itki_yolu: Path,
     vlm_kutle_satirlari: List[Dict[str, Any]],
+    *,
+    siralama_ayarlari: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Path]:
     vlm_kutle_yolu = vlm_klasoru / "vlm_kutle_500_aday.csv"
     csv_yaz(vlm_kutle_satirlari, vlm_kutle_yolu)
@@ -1921,6 +1954,22 @@ def _vlm_performans_fazlarini_calistir(
 
     drag_flapli_yolu = drag_girdisi("flapli")
     drag_flapsiz_yolu = drag_girdisi("flapsiz")
+    seyir_drag_yolu = vlm_dosya_yollari.get("drag_polar_flapsiz", drag_flapsiz_yolu)
+    if not itki_yolu.is_file():
+        raise VLMPerformansHatasi("kalkis_hesabi", "eksik_girdi", f"İtki CSV’si bulunamadı: {itki_yolu}", 2)
+    with vlm_dosya_yollari["llt_flapli"].open(encoding="utf-8-sig", newline="") as stream:
+        aero_ornegi = next(csv.DictReader(stream), {})
+    kalkis_oturmasi = aero_ornegi.get("HT_oturma_deg") or None
+    girdiler = {
+        "kutle": vlm_kutle_yolu, "itki": itki_yolu, "llt_flapli": vlm_dosya_yollari["llt_flapli"],
+        "llt_flapsiz": vlm_dosya_yollari["llt_flapsiz"], "drag_flapli": drag_flapli_yolu,
+        "drag_flapsiz": drag_flapsiz_yolu, "seyir_drag": seyir_drag_yolu,
+    }
+    kalkis_ayarlari = {"kuyruk_oturma": float(kalkis_oturmasi)} if kalkis_oturmasi is not None else {}
+    kosu_kaydi = faz_kosusu_baslat(girdiler, {"model": "vlm",
+        "fazlar": {"kalkis": kalkis_ayarlari, "seyir": {"strict_re": False}},
+        "siralama": siralama_ayarlari or {},
+    })
 
     cikti_kalkis = vlm_klasoru / "vlm_kalkis_sonuclari.csv"
     cikti_tirmanis = vlm_klasoru / "vlm_tirmanis_sonuclari.csv"
@@ -1939,10 +1988,8 @@ def _vlm_performans_fazlarini_calistir(
         "--itki", str(itki_yolu),
         "--cikti", str(cikti_kalkis),
     ]
-    with vlm_dosya_yollari["llt_flapli"].open(encoding="utf-8-sig", newline="") as stream:
-        aero_ornegi = next(csv.DictReader(stream), {})
-    if aero_ornegi.get("HT_oturma_deg"):
-        kalkis_argv.extend(["--kuyruk-oturma", aero_ornegi["HT_oturma_deg"]])
+    if kalkis_oturmasi is not None:
+        kalkis_argv.extend(["--kuyruk-oturma", kalkis_oturmasi])
     _performans_fazini_calistir("kalkis_hesabi", cikti_kalkis, lambda modul: modul.main(kalkis_argv))
 
     # 2. Tırmanış Modülü (Flapsız VLM ile)
@@ -1964,7 +2011,7 @@ def _vlm_performans_fazlarini_calistir(
             output_path=cikti_seyir,
             kutle_path=vlm_kutle_yolu,
             itki_path=itki_yolu,
-            drag_path=vlm_dosya_yollari.get("drag_polar_flapsiz", drag_flapsiz_yolu),
+            drag_path=seyir_drag_yolu,
             kalkis_path=cikti_kalkis,
             tirmanis_path=cikti_tirmanis,
         )
@@ -2004,7 +2051,7 @@ def _vlm_performans_fazlarini_calistir(
         "yuk_birakma": cikti_yuk_birakma,
         "inis": cikti_inis,
     }
-    ciktilar["faz_kosusu"] = faz_kosusu_kaydet(ciktilar)
+    ciktilar["faz_kosusu"] = faz_kosusu_kaydet(ciktilar, kosu_kaydi)
     return ciktilar
 
 
@@ -2316,6 +2363,7 @@ def vlm_adaylarini_yeniden_puanla(
         siralama_argv.append("--inis-20m-zorunlu")
 
     try:
+        siralama_args = siralama_argumanlari_coz(siralama_argv)
         with performans_modullerini_vlm_ile_calistir(
             vlm_klasoru=vlm_klasoru,
             vlm_dosya_yollari=vlm_dosya_yollari,
@@ -2323,11 +2371,10 @@ def vlm_adaylarini_yeniden_puanla(
             args=args,
             vlm_haritasi=vlm_haritasi,
             secilen_kutle_satirlari=secilen_kutle_satirlari,
+            siralama_ayarlari=siralama_ayarlari_al(siralama_args),
         ) as modul_ciktilari:
             try:
-                siralama_args = siralama_argumanlari_coz([
-                    *siralama_argv, "--faz-kosusu", str(modul_ciktilari["faz_kosusu"]),
-                ])
+                siralama_args.faz_kosusu = modul_ciktilari["faz_kosusu"]
                 vlm_sirali_tum, _ = adaylari_degerlendir_ve_sirala(siralama_args)
             except (Exception, SystemExit) as exc:
                 raise VLMPerformansHatasi("aday_siralama", type(exc).__name__, str(exc)) from exc
@@ -3149,16 +3196,18 @@ def _vlm_calistir(args: argparse.Namespace, gecici: Path) -> int:
         else:
             kutle_yolu = dosya_yolu_coz(args.kutle)
             kayit = args.faz_kosusu
-            if kayit is None:
-                print("[VLM] İlk 500 aday için LLT fazları yeniden hesaplanıyor...")
-                kayit = llt_fazlarini_yenile(gecici / "llt", kutle_yolu, dosya_yolu_coz(args.itki))
-            siralama_argv = ["--faz-kosusu", str(kayit), "--kutle", str(kutle_yolu),
-                             "--siralama-puani", args.siralama_puani]
+            siralama_argv = ["--kutle", str(kutle_yolu), "--siralama-puani", args.siralama_puani]
             if args.inis_ek_butce_mah is not None:
                 siralama_argv.extend(["--inis-ek-butce-mah", str(args.inis_ek_butce_mah)])
             if args.inis_20m_zorunlu:
                 siralama_argv.append("--inis-20m-zorunlu")
-            _, ilk_500 = adaylari_degerlendir_ve_sirala(siralama_argumanlari_coz(siralama_argv))
+            siralama_args = siralama_argumanlari_coz(siralama_argv)
+            if kayit is None:
+                print("[VLM] İlk 500 aday için LLT fazları yeniden hesaplanıyor...")
+                kayit = llt_fazlarini_yenile(gecici / "llt", kutle_yolu, dosya_yolu_coz(args.itki),
+                                            siralama_ayarlari=siralama_ayarlari_al(siralama_args))
+            siralama_args.faz_kosusu = kayit
+            _, ilk_500 = adaylari_degerlendir_ve_sirala(siralama_args)
             girdi_yolu = gecici / "vlm_ilk_500_aday.csv"
             csv_yaz(ilk_500, girdi_yolu)
     except (OSError, ValueError, csv.Error) as exc:
@@ -3287,6 +3336,8 @@ def _vlm_calistir(args: argparse.Namespace, gecici: Path) -> int:
         if not nihai_sirali:
             raise VLMPerformansHatasi("aday_siralama", "eksik_cikti", "Nihai aday listesi boş.")
         manifest = _vlm_manifestini_hazirla(args, girdi_yolu, vlm_haritasi, hesap_yontemi)
+        if hesap_yontemi == "faz_yeniden_hesaplama":
+            manifest["faz_run_id"] = nihai_sirali[0]["run_id"]
         for satir in nihai_sirali:
             satir["calisma_id"] = manifest["calisma_id"]
         cikti_yolu.parent.mkdir(parents=True, exist_ok=True)
