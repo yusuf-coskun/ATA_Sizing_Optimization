@@ -1,0 +1,3062 @@
+{
+  "calisma_id": "0b7003cfd7a146f69f40c74eb39bad97",
+  "girdi_parmak_izi_sha256": "156e3b6b958ab0a024d2deaf2753f4f5e87bf9bafb80f6c85b71d6306dd8ea7e",
+  "sema_surumu": 1,
+  "performans_hesap_yontemi": "faz_yeniden_hesaplama",
+  "girdiler": {
+    "adaylar": {
+      "yol": "/tmp/vlm_aday_secimi_m91qxkx2/vlm_ilk_500_aday.csv",
+      "mevcut": true,
+      "boyut_bayt": 180903,
+      "sha256": "679d639ed4919c1dca865af5a3fcad082480103dc0a3772343dc7d0a749e9cde"
+    },
+    "drag_ozet": {
+      "yol": "openvsp_llt_flapsiz_aday_ozet.csv",
+      "mevcut": true,
+      "boyut_bayt": 48471,
+      "sha256": "765c4c349644dfa32115e546cb5b5458c339cf2b2f4c4c5b94bde93941e73d21"
+    },
+    "drag_ozet_flapli": {
+      "yol": "openvsp_llt_flapli_aday_ozet.csv",
+      "mevcut": true,
+      "boyut_bayt": 49907,
+      "sha256": "1487f9c2169187997097dd6f658ce3bd35a87b86f43590418ad977e8d7f70712"
+    },
+    "drag_polar": {
+      "yol": "openvsp_llt_flapsiz_polar_detay.csv",
+      "mevcut": true,
+      "boyut_bayt": 2464133,
+      "sha256": "242e636ff85ac33b2b26d84f356f2a89dc9fdf4fb703c140a40639825c35045b"
+    },
+    "drag_polar_flapli": {
+      "yol": "openvsp_llt_flapli_polar_detay.csv",
+      "mevcut": true,
+      "boyut_bayt": 2533172,
+      "sha256": "d94495457e6abd0c261f8dfc8ee556ce1b13fd47140f0d61408fb4231c1a5629"
+    },
+    "itki": {
+      "yol": "Scripts/itki_tablosu.csv",
+      "mevcut": true,
+      "boyut_bayt": 31083,
+      "sha256": "5b481b6a3adbb9f7456a644f25aae0586c9fe6c744ff1d0a10c3652d9cbff197"
+    },
+    "kutle": {
+      "yol": "kosular/kosu_20261204_203754/kanat_kuyruk_govde_kutleli.csv",
+      "mevcut": true,
+      "boyut_bayt": 270749,
+      "sha256": "0a90524e2f473f5c551108893d795061fae018995f5407d4a576171ec19cd620"
+    },
+    "llt_flapli": {
+      "yol": "Scripts/llt_flapli_coklu_re.csv",
+      "mevcut": true,
+      "boyut_bayt": 50174790,
+      "sha256": "c2638e9db66c99bb768789277d29268b4ac5f36b6faa19267fe6b56882ba4bb9"
+    },
+    "llt_flapsiz": {
+      "yol": "Scripts/llt_flapsiz_coklu_re.csv",
+      "mevcut": true,
+      "boyut_bayt": 45996648,
+      "sha256": "5848fb7ab0aa2b01ed520ebcc330fedc1a798c08d6b5e3ca402330e65e7751d4"
+    },
+    "polarlar": [
+      {
+        "yol": "airfoils_polar/clarkysm-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3734,
+        "sha256": "26985a13298dd36f534e49210fd1ab9d1635136f7a0b791d3ecb7ab73eb736ef"
+      },
+      {
+        "yol": "airfoils_polar/clarkysm-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3734,
+        "sha256": "17ed865d0820baa169cde8a1e7f1ef244b785a531be942f58f3f9e4522b6977e"
+      },
+      {
+        "yol": "airfoils_polar/clarkysm-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3669,
+        "sha256": "a1656a27c6311c6f3e2d638478c454f0a6b5fcbdec982e4faab6e505709f6c81"
+      },
+      {
+        "yol": "airfoils_polar/clarkysm-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3734,
+        "sha256": "32667b2e8687a0e83d61b012fc3821e2ae9b2dcf51d035c59de9154e5c1421f4"
+      },
+      {
+        "yol": "airfoils_polar/clarkysm-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3669,
+        "sha256": "d108499297a430f97171e38cfbc9dd53b38abd5c6aedef39fc62ac65a3a6c00a"
+      },
+      {
+        "yol": "airfoils_polar/clarkysm-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3734,
+        "sha256": "057e8f53ffeabf287e694b3a5eeec418c4aa3cee82eed0b2eab6a3d61873d57b"
+      },
+      {
+        "yol": "airfoils_polar/clarkysm-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3604,
+        "sha256": "ca8af998dd52235f844c3b61a85c94b38c60f64159ca8f575482533dede39e4e"
+      },
+      {
+        "yol": "airfoils_polar/clarkysm-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3669,
+        "sha256": "f19287c0506a1a929d217c0f7f95500899ba382bb1643a35055edafffc577cea"
+      },
+      {
+        "yol": "airfoils_polar/cr001sm-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2369,
+        "sha256": "4aa1358f6a1404d19eb28ca448577dfe326e73d5b6fa6f32ab6757e7f230e9e0"
+      },
+      {
+        "yol": "airfoils_polar/cr001sm-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2434,
+        "sha256": "aa66a16b5c97d9cef9ebb6d10181e4bc6289e3658a72cb6eb5b3aa2e68593f5a"
+      },
+      {
+        "yol": "airfoils_polar/cr001sm-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2434,
+        "sha256": "399a4ab05caf0e7e755b087d000acdd5ff8130659f307f79b2e55d136aa130dc"
+      },
+      {
+        "yol": "airfoils_polar/cr001sm-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2564,
+        "sha256": "171f8f81daedccd96ba13059cc593f263f7168ec1cde6b2d16aa1d786b892501"
+      },
+      {
+        "yol": "airfoils_polar/cr001sm-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2954,
+        "sha256": "b7bb826c94e66ab65d8cf9a922cc5314fe35aa5c15c31d861e8a970c32bd8463"
+      },
+      {
+        "yol": "airfoils_polar/cr001sm-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2629,
+        "sha256": "fbf84e34050c36f70e66ee01f3b54b3ab1cb0c42996fb8451998e9da394f68c4"
+      },
+      {
+        "yol": "airfoils_polar/cr001sm-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2954,
+        "sha256": "d5d4451f36c3ddacfa97dc0c4c27d958fbb5283e418bb30095995387fd5b1672"
+      },
+      {
+        "yol": "airfoils_polar/cr001sm-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2629,
+        "sha256": "bbf9a13b2223778fbf1660e61c7c0002e74e9f620453c2c811d6121faacf1fe7"
+      },
+      {
+        "yol": "airfoils_polar/dae51-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3734,
+        "sha256": "59bd3d2b913bba982e02e724a2958429cb1764b832e25a20ebd62a4ab71a7cb0"
+      },
+      {
+        "yol": "airfoils_polar/dae51-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3214,
+        "sha256": "4d0efaeac0ea5c26a71a31c62b30295505b7c26ee3359ca177feee76bc65a439"
+      },
+      {
+        "yol": "airfoils_polar/dae51-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3539,
+        "sha256": "182a45ef9075d2ecd7131570d3fa16096337e772fc62652ec19910484e0c68e0"
+      },
+      {
+        "yol": "airfoils_polar/dae51-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3734,
+        "sha256": "ea09642bdeb7e086cc5084ece17486dd294dd67ceab2b26a40486755f0193f0a"
+      },
+      {
+        "yol": "airfoils_polar/dae51-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3734,
+        "sha256": "5908676c9335cd9fce8a48940422c42239813c0499b2e08ffa1f0f5be37d0786"
+      },
+      {
+        "yol": "airfoils_polar/dae51-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3344,
+        "sha256": "355a89e566e9e084b7ff534ab0ad253c626668ba224b7f515c6b6a90fbc0ecaf"
+      },
+      {
+        "yol": "airfoils_polar/dae51-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2759,
+        "sha256": "f384c086809bfd54862a60226c99133100e4abc75c13516a2522b3145d7d590a"
+      },
+      {
+        "yol": "airfoils_polar/dae51-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3604,
+        "sha256": "7e41fd98e8dfd1dbe46302c9e33d41f332da9dacfcaf7fbacea13d59bb7ee254"
+      },
+      {
+        "yol": "airfoils_polar/e174-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3604,
+        "sha256": "d5baf81fff77ba50927f1343009f21bed38d4503f0f426d1d56723872dfa6b35"
+      },
+      {
+        "yol": "airfoils_polar/e174-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2174,
+        "sha256": "2bc326d42e27c2f10251a742109c0ea612b4ae0658d49d488458f2b1060b08ca"
+      },
+      {
+        "yol": "airfoils_polar/e174-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2434,
+        "sha256": "8b54823a913958f283d59790e2079e9e32645efb11cddcbd2887467fc3eae874"
+      },
+      {
+        "yol": "airfoils_polar/e174-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3019,
+        "sha256": "13897e4e98e8a77145eaf9b65938d686fe50e583578128d03fcfa1d7951e283a"
+      },
+      {
+        "yol": "airfoils_polar/e174-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3539,
+        "sha256": "add3d6d230c3aa0731226901d403cc060c50edb61b207cae50ef0302e1d05fcb"
+      },
+      {
+        "yol": "airfoils_polar/e174-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3149,
+        "sha256": "970f3a30fcf76c48c8435b64038f644eee37f59b699a12e0db626f0b3e5069cc"
+      },
+      {
+        "yol": "airfoils_polar/e174-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2564,
+        "sha256": "d93c03c3cc09b7fe9853a9bdd9293ab5f1567931c37319c3aad18e8d1c358343"
+      },
+      {
+        "yol": "airfoils_polar/e174-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2304,
+        "sha256": "3839b6bf4b3bcb572e832fbfe2aa1c4d22a0f5cef0f5777c233ccf40e34fa3d4"
+      },
+      {
+        "yol": "airfoils_polar/e212-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2304,
+        "sha256": "81bb88ebe2d03d399248fd8a21020a26ce19c21505017e3dcc8833dd0cc6ac8d"
+      },
+      {
+        "yol": "airfoils_polar/e212-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3734,
+        "sha256": "73a12bccc0c76dfd8cafb4c97df76cd1f726da67b05fc966ae35a550cbb2cba1"
+      },
+      {
+        "yol": "airfoils_polar/e212-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2499,
+        "sha256": "bc1ef36a7769a3946a1abbee90a14255b70382866855078d2e97de8efa8b21f2"
+      },
+      {
+        "yol": "airfoils_polar/e212-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3539,
+        "sha256": "65e71af091ae61861a096032d7225f870bc9fc725753f86405147990fe142f33"
+      },
+      {
+        "yol": "airfoils_polar/e212-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3669,
+        "sha256": "750ed1279c8b656b92e8477d097729d5b52e51f7acf444e6de935425cb970eeb"
+      },
+      {
+        "yol": "airfoils_polar/e212-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3279,
+        "sha256": "0cad1ed7abd5006aa3666240bdee89b146ad489f0a085f8fabca15e586e5a78d"
+      },
+      {
+        "yol": "airfoils_polar/e212-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3149,
+        "sha256": "625d8ab3854ec16ee2a479c85e1d4042ec1844c40e9fcd65663da2e458128fae"
+      },
+      {
+        "yol": "airfoils_polar/e212-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2564,
+        "sha256": "f4223010d6d34caebe40a38ab21aa339c779555f8d3cf73d65e3909a0ea0346f"
+      },
+      {
+        "yol": "airfoils_polar/e387-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2304,
+        "sha256": "2adcec0b9db359300cdc7e044d9a4e7c1bb220abd89db1ca84f4e527c57c7b2f"
+      },
+      {
+        "yol": "airfoils_polar/e387-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2954,
+        "sha256": "6753ea3c96b20f5d5855e1df4263e0fc30b40f86c5d43ae215040b2929aa86ef"
+      },
+      {
+        "yol": "airfoils_polar/e387-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2369,
+        "sha256": "bbfeab6997599d396236ef8f2d51e9a92f7346700f2fac4b5de0882cd602ab1c"
+      },
+      {
+        "yol": "airfoils_polar/e387-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2954,
+        "sha256": "858e047787b18684e8e629f21e0fd52e175e079fa7d59cf9b83e9ddeea45f49a"
+      },
+      {
+        "yol": "airfoils_polar/e387-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3214,
+        "sha256": "047dadceb844276b9f63221061ec33736d25c6707cc4e0767b228a6fd1d3b458"
+      },
+      {
+        "yol": "airfoils_polar/e387-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3734,
+        "sha256": "401303a118e1b13cdf21ffc555f59ab8a27b5682867721a0cf088258580a3b52"
+      },
+      {
+        "yol": "airfoils_polar/e387-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2304,
+        "sha256": "2cd1389d151cccbe3ffa3981de6f91fce5bb4fb57a23a560d0c44ae60d41013e"
+      },
+      {
+        "yol": "airfoils_polar/e387-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2629,
+        "sha256": "a0f51f4a9a0b8900d417afdb658c1d116b40a229ca5ecdeaa335a58838a957ba"
+      },
+      {
+        "yol": "airfoils_polar/hq2590sm-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5926,
+        "sha256": "4a1d7000f0dc170151d87b891ebe8b644936d75062decc6319fa7c493911da3f"
+      },
+      {
+        "yol": "airfoils_polar/hq2590sm-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5602,
+        "sha256": "04f5aaa7b89a61ffe873636a3b58cfb90baad46e5673d3c4801366261f257f5e"
+      },
+      {
+        "yol": "airfoils_polar/hq2590sm-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5926,
+        "sha256": "d84dcf6e4b1c4d3ff5ff7e8108a8d684c7b280ace0a804d8215c423cf6c549bc"
+      },
+      {
+        "yol": "airfoils_polar/hq2590sm-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5603,
+        "sha256": "55110c66f5ca6b8cdad5ecc13b66b54678d9bfe4080a49355e585d61949d24b9"
+      },
+      {
+        "yol": "airfoils_polar/hq2590sm-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5710,
+        "sha256": "845456c6a1bbdfd764d38ba30f2be11abf557b8665d479a6b64c9316f5877026"
+      },
+      {
+        "yol": "airfoils_polar/hq2590sm-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5278,
+        "sha256": "0a3f5806de48bd2528c7d8e1d5b787ddc9319c5ab85af266753cecf047a29d89"
+      },
+      {
+        "yol": "airfoils_polar/hq2590sm-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5818,
+        "sha256": "91c36d126543a280275afe724d1ca13470eeb0b1b790125292cf87fc6af8193a"
+      },
+      {
+        "yol": "airfoils_polar/hq2590sm-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5818,
+        "sha256": "0323c96cb5f7f1f45e49a4e2e0b408ba94c253d3be61c8a57ab84048298a96a7"
+      },
+      {
+        "yol": "airfoils_polar/hq3010-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5915,
+        "sha256": "0c4a914eca7a30298922fb944ea17bf3ee93b2c6c9c664586f27d03a0f38c84c"
+      },
+      {
+        "yol": "airfoils_polar/hq3010-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5591,
+        "sha256": "f6b360db07649f5063342dc39b83b1e5ea75ae292ad023157ec7112408475edd"
+      },
+      {
+        "yol": "airfoils_polar/hq3010-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4943,
+        "sha256": "7d28eedf63aa2b999630d1a578a4c727f5b7d2c0f109947ad3611fb707eaa26d"
+      },
+      {
+        "yol": "airfoils_polar/hq3010-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4619,
+        "sha256": "db51848d4640085f6c6cc586cc88fd5e48b495bb897bad7d12d0ac7a5f7ed55b"
+      },
+      {
+        "yol": "airfoils_polar/hq3010-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4403,
+        "sha256": "c58d62330bd6e2e96a27982d843a571f6069b5073e2c2377ff55c7bfcbc7a6d4"
+      },
+      {
+        "yol": "airfoils_polar/hq3010-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4511,
+        "sha256": "efd89f5f4543fa883275187dc4eddf6506d3e37f1dfbc7dbbe6b57a717dcb003"
+      },
+      {
+        "yol": "airfoils_polar/hq3010-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4727,
+        "sha256": "08a90e7548c4742a05b874917511dcbd1a77b25ffb0b2e02389636935aef773d"
+      },
+      {
+        "yol": "airfoils_polar/hq3010-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4619,
+        "sha256": "787d9f0b29aa4ea32e0279f029caea0d493a6b323bbc6a91627f323a029f4629"
+      },
+      {
+        "yol": "airfoils_polar/mh70-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5913,
+        "sha256": "20cf0bb0c90ba68566bf93bffaf0f1756c85c28fe349f705fa7328f92bb30918"
+      },
+      {
+        "yol": "airfoils_polar/mh70-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5806,
+        "sha256": "1a8b9a865ca504b0deb79eeae8f6fdfc7d92e23ff825b1a1d00b6a4cd37d7e4b"
+      },
+      {
+        "yol": "airfoils_polar/mh70-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5805,
+        "sha256": "4050cb886fd64fac2da454b58e93fd3ca27db5a9911a4ee41acfb38da255b60d"
+      },
+      {
+        "yol": "airfoils_polar/mh70-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5913,
+        "sha256": "6d02e306c3c85bc0343a8d2a3bf806eea49ae6e1849e3cc94691ec513536d150"
+      },
+      {
+        "yol": "airfoils_polar/mh70-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5697,
+        "sha256": "eb36808904f909ea6e554bb173fc1d4244d0e650aa2a0d8b206434d83957e4b5"
+      },
+      {
+        "yol": "airfoils_polar/mh70-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5913,
+        "sha256": "3026a4ee16f2eed21aa765e69c21ce2abb3e86eedf58510f5d9c4e0e1bad8186"
+      },
+      {
+        "yol": "airfoils_polar/mh70-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5913,
+        "sha256": "78edbe0b7ccee4f4616421666d64e9cef4f8b535c98d94e6ca4d58bbc211373c"
+      },
+      {
+        "yol": "airfoils_polar/mh70-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5913,
+        "sha256": "57152ab4e26e3b873f6272d9609756de9f67870f91fd552a247702c732f951bc"
+      },
+      {
+        "yol": "airfoils_polar/n9-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5795,
+        "sha256": "d63d523728317e0f99996fcf700d12fe7cd1909eb2f3b453b2dee4745d88f7e5"
+      },
+      {
+        "yol": "airfoils_polar/n9-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4715,
+        "sha256": "348c48f767d44830a94413615a7af0a122889504d30c4e45d7c9f37da9f606d5"
+      },
+      {
+        "yol": "airfoils_polar/n9-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4608,
+        "sha256": "4da77c64132466b1d1ec94a5d42df6753aa2c3b31565bdc84a6f57f0b4567e81"
+      },
+      {
+        "yol": "airfoils_polar/n9-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4283,
+        "sha256": "d268903e0bbfc40dbbc022bef73f0f8487955aa25e0359d0de8a9eb3256f799f"
+      },
+      {
+        "yol": "airfoils_polar/n9-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4607,
+        "sha256": "0ac8c5d1fd9ab37f3ce003d0274ce92cb19a591b693548735c8a204fc23bd1c7"
+      },
+      {
+        "yol": "airfoils_polar/n9-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4607,
+        "sha256": "62a056276f86113317f85062533bab1469648b7efb04c13825029f55fafbe5f6"
+      },
+      {
+        "yol": "airfoils_polar/n9-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4823,
+        "sha256": "ca159667788ced0085bf92ed9d3eaf4b89c875f5661164c8185f4de37d661dda"
+      },
+      {
+        "yol": "airfoils_polar/n9-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4175,
+        "sha256": "42766d9a533565af8c2b9901fb5732eec67eaea6f973b38cb2aa0a89ae299be5"
+      },
+      {
+        "yol": "airfoils_polar/naca2410-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5153,
+        "sha256": "250d37a306aa2dd27ff9e102ea49e732707659b6b3384de5027f808d20bb6316"
+      },
+      {
+        "yol": "airfoils_polar/naca2410-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4721,
+        "sha256": "b933995d65e1e724d623dc00de055d8fb978a03941ecea96e025ebe01b8a800f"
+      },
+      {
+        "yol": "airfoils_polar/naca2410-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4613,
+        "sha256": "8de24c87f5fed4c529a2870ee4c0e8747c5e852021d668ce27c192c91d38b01c"
+      },
+      {
+        "yol": "airfoils_polar/naca2410-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5369,
+        "sha256": "8a68aea2ceafd15b02adb62f03dc03aec6400175c4391ea048dc0a45bffecb8e"
+      },
+      {
+        "yol": "airfoils_polar/naca2410-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5585,
+        "sha256": "0bfef0428502eae11f46edd916ce1a90037549f3b0d9252ebcb0da3f09d5fe5f"
+      },
+      {
+        "yol": "airfoils_polar/naca2410-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5585,
+        "sha256": "2b5a388cd50dff095abb087f859d482507fcb01cdedeeef4608721dd20be269d"
+      },
+      {
+        "yol": "airfoils_polar/naca2410-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4937,
+        "sha256": "dca3971e92b8e4f6603265b6da3506f7aa7aa3a83e86de49a93459d1319667f1"
+      },
+      {
+        "yol": "airfoils_polar/naca2410-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5045,
+        "sha256": "33c27760365104e6ad74158ddda3128458da2019e5cb24274116d734a2923d1f"
+      },
+      {
+        "yol": "airfoils_polar/naca4412-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5585,
+        "sha256": "90164f7f73716b884cc79eb8aa01a85fa99aace93bb03e367498a6ba99d060bf"
+      },
+      {
+        "yol": "airfoils_polar/naca4412-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5909,
+        "sha256": "962696057d2dca4a09c72162214d152886d201d24c47e5702cc6e485bd30797d"
+      },
+      {
+        "yol": "airfoils_polar/naca4412-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5477,
+        "sha256": "5365ebd3618a70bfebc3dd2527193abe1370f865fbd588c7dc0f23aa3cd26be0"
+      },
+      {
+        "yol": "airfoils_polar/naca4412-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 5477,
+        "sha256": "1f0a94b024f02abb06933c60ef8d3c04a8ac02f741b5a4b1c75a56b4d94b6ea3"
+      },
+      {
+        "yol": "airfoils_polar/naca4412-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4398,
+        "sha256": "d557766d1ad8711c89d6b743ba165cfba88f6a0dc87db43d4daead953115270b"
+      },
+      {
+        "yol": "airfoils_polar/naca4412-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3858,
+        "sha256": "5b61aa4f643ec60d1b1698c8df8ea77d0237bce21d719f97d0b2a5bd135de804"
+      },
+      {
+        "yol": "airfoils_polar/naca4412-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4614,
+        "sha256": "7cc6d3025abe4d24fb07b680f2f97d794a73722d3ac3423f2710b840b540c592"
+      },
+      {
+        "yol": "airfoils_polar/naca4412-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3858,
+        "sha256": "d9d0954bf198fcb1935fab95d6614ba5ee2008972633d481c17dd2df0c214d4a"
+      },
+      {
+        "yol": "airfoils_polar/psu94097-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3304,
+        "sha256": "e8f2e8215daca277c0a03ffa68f15d5f426b556031b25960a9c3225333fb0c11"
+      },
+      {
+        "yol": "airfoils_polar/psu94097-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3239,
+        "sha256": "30e3f8be8268c6b124182a6506d36d127737dbffcbd25653997cbe9e158f3f46"
+      },
+      {
+        "yol": "airfoils_polar/psu94097-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3694,
+        "sha256": "bdd49ad987d687403bce3606dd25fa49c65f8b471a76f6060cb8576ff648fc71"
+      },
+      {
+        "yol": "airfoils_polar/psu94097-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3499,
+        "sha256": "b936d2f76ea1221f5a50f937b8085636bb27b688f2937cbc0e0dc3ef7496a230"
+      },
+      {
+        "yol": "airfoils_polar/psu94097-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3499,
+        "sha256": "25ddc25434324f47113a2b14cc245283f947545bed0c490a88ad56f5e9105c0d"
+      },
+      {
+        "yol": "airfoils_polar/psu94097-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3564,
+        "sha256": "613defec3201511e6acf26a4afacbf3d2ad9c53fab67296782196fe6330641a3"
+      },
+      {
+        "yol": "airfoils_polar/psu94097-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3694,
+        "sha256": "6be80a32c20b9609eea07d9a944f932ea4b38f25be97e443c4d933fa542c6039"
+      },
+      {
+        "yol": "airfoils_polar/psu94097-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3434,
+        "sha256": "85588e698eafef007bb31e38b18905d8500c457187fd484a435be0594cd39379"
+      },
+      {
+        "yol": "airfoils_polar/s2046-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3366,
+        "sha256": "c7e455281719965b58260a7fbc7ee7b6a24a9c8818f57e57bff98127beaf193f"
+      },
+      {
+        "yol": "airfoils_polar/s2046-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3496,
+        "sha256": "6fd5c0aa97c8e4e2c4feac4d82ce94c7375258d2d1d2d49ccc2a8636f8425d3d"
+      },
+      {
+        "yol": "airfoils_polar/s2046-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3561,
+        "sha256": "87864b13fd7224ab3b0dd1c084c18b26f06f6ea4d3dd85e8f3206f1cd40d3c7e"
+      },
+      {
+        "yol": "airfoils_polar/s2046-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3626,
+        "sha256": "7d6fb84a7ffa9c49f7f63d7e6f9e562cdc318e5077da921e3891e8371590892b"
+      },
+      {
+        "yol": "airfoils_polar/s2046-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "b223e99501da147a716c46275de5b9c09d754e670f744ebc3034caff4aee2d38"
+      },
+      {
+        "yol": "airfoils_polar/s2046-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3561,
+        "sha256": "2e1f83cd6a27a9db00d76168127166ea0dd2d0db53757a3471984aae1885502c"
+      },
+      {
+        "yol": "airfoils_polar/s2046-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3496,
+        "sha256": "134e073858817738b5a1409c623ef35bbcc37b1a84500d7b0151e58fe6fe8551"
+      },
+      {
+        "yol": "airfoils_polar/s2046-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3301,
+        "sha256": "224f4f885624892adb0430a3b029f3139dc41f3b1a56f83703eb88fa8b024c02"
+      },
+      {
+        "yol": "airfoils_polar/s2091-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3626,
+        "sha256": "ec5e3e01d0e3b7905f18e0efaa337dadefe491da9de83fc3be37778f91d2ce81"
+      },
+      {
+        "yol": "airfoils_polar/s2091-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3626,
+        "sha256": "35d8199a6bef3fc3d93ebb1e51f17dda658c85fea273707e48108b1e0294c31c"
+      },
+      {
+        "yol": "airfoils_polar/s2091-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "4ccd33ea8996af6610e0598663c6820e24b840be0ee1674e4089b744794bcbd0"
+      },
+      {
+        "yol": "airfoils_polar/s2091-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "99c431777b1f490983eef0184aa76ee08a5488962f8365ffc7aa47d4e0437a51"
+      },
+      {
+        "yol": "airfoils_polar/s2091-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "2c73a2b8ddaf088e4fad368d20b0ca1a7c9ef1733f29c03cd87ece720b0bf270"
+      },
+      {
+        "yol": "airfoils_polar/s2091-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "1b3416a9536168c1fca0b877139fe7b9a4a210039c48d90f19279863bc503214"
+      },
+      {
+        "yol": "airfoils_polar/s2091-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "b88f218169d6850b659bfc8096535d62ed81c20fa8defba39bf657577de082f2"
+      },
+      {
+        "yol": "airfoils_polar/s2091-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3626,
+        "sha256": "7cf25ed5c78e8ac4e79c05dff603d1e1f4ed6487a3bf906f5d9a837897381618"
+      },
+      {
+        "yol": "airfoils_polar/s3010-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3561,
+        "sha256": "fed8b3f0f216d26e8b9e9ca09799267347f8ec6e0301e267b8e663b1bc81a407"
+      },
+      {
+        "yol": "airfoils_polar/s3010-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "f4fa2cbd2cbed85e8a301a82c09c0bbef91189e2d2e935baf4f78088972148ce"
+      },
+      {
+        "yol": "airfoils_polar/s3010-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3626,
+        "sha256": "31d99055b4b4ad0b67f1dd24a2eeb20cb08033455418638951c7325b1f4d7fd3"
+      },
+      {
+        "yol": "airfoils_polar/s3010-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "5d9e50739e1b8e98761c0412a5f30afaef4d6754ddb95e630233e38800656257"
+      },
+      {
+        "yol": "airfoils_polar/s3010-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "ac827db086d133c3425fe11ce791587f0d5dc4ad66ff7f5753ffdcd67420b652"
+      },
+      {
+        "yol": "airfoils_polar/s3010-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "ceb97937483fc8ee33b8b063b15608917652434c6475de174b7d9d8e2bb02fc8"
+      },
+      {
+        "yol": "airfoils_polar/s3010-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "52424459d590779933d7ba859feb51efc03faeae3308bd401daac58b34b25644"
+      },
+      {
+        "yol": "airfoils_polar/s3010-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3626,
+        "sha256": "586596e8e6c661ce0710b25d479a443eb2f98bf1f3b7459f54e07763e3793827"
+      },
+      {
+        "yol": "airfoils_polar/s4062-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3431,
+        "sha256": "e5bef72f17faa14f8050f72922d7751fd3e4ca11a2d81d94370fd509d9ce0c1c"
+      },
+      {
+        "yol": "airfoils_polar/s4062-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3496,
+        "sha256": "eee8ac5a858a0a9260be5d8b22d68e5830441a1145f94fb05f390fc348714aab"
+      },
+      {
+        "yol": "airfoils_polar/s4062-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3561,
+        "sha256": "359e087ef52ddae44ffd50fe3432ee58f0aa6c7d83ba0727e416ae3db5f3884c"
+      },
+      {
+        "yol": "airfoils_polar/s4062-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3431,
+        "sha256": "a9a92af6165bdb0fcd8e0191d968e029fdd6020fc0956c5bf1007b2f9caaf9b6"
+      },
+      {
+        "yol": "airfoils_polar/s4062-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3561,
+        "sha256": "c76c77042a55de5e97f94bd3bada665605be2d13086b70634ecf3b35dacab2ba"
+      },
+      {
+        "yol": "airfoils_polar/s4062-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3561,
+        "sha256": "6dd9e509f8dfdad55a49388273f2c033c4302de9ca2605fa378e90d45f67d3dc"
+      },
+      {
+        "yol": "airfoils_polar/s4062-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3626,
+        "sha256": "76af1fd876bd919e042bf23b5f40f44d8870fa2f948de1131bcfdec46a230689"
+      },
+      {
+        "yol": "airfoils_polar/s4062-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3626,
+        "sha256": "8777de876724c086caa0d5252fd1a03ff7c11cf3ed17c1799940b2066b890f3e"
+      },
+      {
+        "yol": "airfoils_polar/s4110-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "a45b11f593c61e46be262555cd9dce93b2e47480b84cc7b9166edbcd2ef9fd4c"
+      },
+      {
+        "yol": "airfoils_polar/s4110-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3496,
+        "sha256": "72399953ac374ac3b06d8ab0ea0d9151d8ccf809a6bb47963e5ec68be8817b3d"
+      },
+      {
+        "yol": "airfoils_polar/s4110-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3431,
+        "sha256": "5bed32413cb30c96e23e717fa30d609fbb1718660db1fc93219068b38fb048be"
+      },
+      {
+        "yol": "airfoils_polar/s4110-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3561,
+        "sha256": "8f60ee1a6c8c0a5aebfed2be4cedee6bd2746d431bf92f60f94519755efc0d69"
+      },
+      {
+        "yol": "airfoils_polar/s4110-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "fe8111d6d54400f4fbef88c8f5d1523cd6a15e58fc03796a651548f8d5e85436"
+      },
+      {
+        "yol": "airfoils_polar/s4110-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3496,
+        "sha256": "5835bdfb8d02b837e88cd82f26b03f6d58a59d3703aefe2077e11ddd9bbdb6c0"
+      },
+      {
+        "yol": "airfoils_polar/s4110-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "25909850321ec2bbb40c71b9e7e6b5d4d0f76d06d6ac141472c5394a33477593"
+      },
+      {
+        "yol": "airfoils_polar/s4110-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3431,
+        "sha256": "281f09568d0ee7a744c7dc564e6a09afe858ff38566926b6592cce7cc56fc146"
+      },
+      {
+        "yol": "airfoils_polar/s4310-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "df930c5e7381ee10936c194e72d95f2dad93102582017c9e0f3cbb5e61458e4b"
+      },
+      {
+        "yol": "airfoils_polar/s4310-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "b47cf7b5d7768be6c9b1522ef1e809d6bc9c63ed4cf0c8a1a37defd7f9d6b0a1"
+      },
+      {
+        "yol": "airfoils_polar/s4310-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3626,
+        "sha256": "361d621e2ddfb6fbe297392fd656fbaafe8a80084a03965d4e02cf47438e5e7c"
+      },
+      {
+        "yol": "airfoils_polar/s4310-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "d717a6249596b844d5fba9c39c238b4aaa255a47f5559d18104e472e6e0ea3c5"
+      },
+      {
+        "yol": "airfoils_polar/s4310-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "9b310008d5e60bd06471b97ab9eb903a63fbe7b3f12d88c07f7cdefe6cc6b6ad"
+      },
+      {
+        "yol": "airfoils_polar/s4310-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3626,
+        "sha256": "fcac16a45aa052cbad966e61cf80077c9410b06eefba27c88a1b1dd880cb98b1"
+      },
+      {
+        "yol": "airfoils_polar/s4310-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3561,
+        "sha256": "f6c2bfa1e0220b96fc91759afa755f6f50f57e2ddf28b5232a06dc04040a8ffc"
+      },
+      {
+        "yol": "airfoils_polar/s4310-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3626,
+        "sha256": "ed7cd0f896489dc8187f452a731c9ec99c077c66c8fd567bce7a1df052b45d64"
+      },
+      {
+        "yol": "airfoils_polar/s7075-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3561,
+        "sha256": "f3399a31769f010e41d92e73ec012facdac7e68a531dee097881cee69d70ce03"
+      },
+      {
+        "yol": "airfoils_polar/s7075-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3496,
+        "sha256": "f406793322b2208aceddb6cdea72aef13aec92b79c0d2a34032a747a4015aec8"
+      },
+      {
+        "yol": "airfoils_polar/s7075-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3561,
+        "sha256": "1e99b3d78aa2f81f23e16225b8c87226695fbb3930aac1e8ad714748d7dca64f"
+      },
+      {
+        "yol": "airfoils_polar/s7075-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3626,
+        "sha256": "f71a2828766081701750d2ab93f20b7e8bfa34bd40cd26857c7bc4529f2b05ff"
+      },
+      {
+        "yol": "airfoils_polar/s7075-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "e6ae46abffec6eda09ca2a3d243d6e8366d62aadad64fb831da5230ac34cf283"
+      },
+      {
+        "yol": "airfoils_polar/s7075-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "23b019f952fbefe5a67fd76480dd3c640e94fe3bc13aeab6150b60bacc57c214"
+      },
+      {
+        "yol": "airfoils_polar/s7075-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "00fb2b82f3399b2699ecd9e60bedf44a2a92281903bbfb4c457b920462b442a3"
+      },
+      {
+        "yol": "airfoils_polar/s7075-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3691,
+        "sha256": "ffa90f2e9cd3030bfbd903f525956802e20e8107eb282a3f9ea912ece63a915e"
+      },
+      {
+        "yol": "airfoils_polar/sd6080-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3204,
+        "sha256": "824a09d27914848c24baa1fcca4624ba05eb566c969a50efed57b53481390cbb"
+      },
+      {
+        "yol": "airfoils_polar/sd6080-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3204,
+        "sha256": "326b5b594092a432860c5bd9d43704331b9350f65d939bf2cd34cf607b91250d"
+      },
+      {
+        "yol": "airfoils_polar/sd6080-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3334,
+        "sha256": "7c9a7b73e9bcb2bff0703e24fdc22e0b944dae73e655bb25bf7aad519aa9a961"
+      },
+      {
+        "yol": "airfoils_polar/sd6080-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3399,
+        "sha256": "4535a60099cf051dae07d746d37b19f3998d983c3d0d05e287ae150978455d22"
+      },
+      {
+        "yol": "airfoils_polar/sd6080-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3334,
+        "sha256": "165155e875bcdfab822e852a0e547fc450bf214cb19a8bdfc284b5a49ef6e9fc"
+      },
+      {
+        "yol": "airfoils_polar/sd6080-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3334,
+        "sha256": "7ceb32ce26086ebebda98fea362b365336158c3cd4ad735fa657fcef8a5fc02f"
+      },
+      {
+        "yol": "airfoils_polar/sd6080-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3464,
+        "sha256": "e0141914b93d157262bebb38c3e76eb968612d346f59838a6ae32afaa09107da"
+      },
+      {
+        "yol": "airfoils_polar/sd6080-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3464,
+        "sha256": "43b52d349a62cf6326ba6527e7fcac76a8cd6b2490c0fd1fe4ceb9da5774551a"
+      },
+      {
+        "yol": "airfoils_polar/sd7032-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3399,
+        "sha256": "82ede7438bb0d4bf421774b019ab16f033ae55c3dff4c20a238d2aaf0944ec55"
+      },
+      {
+        "yol": "airfoils_polar/sd7032-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3594,
+        "sha256": "49843d009dac5113e7f206550705f8e61bcfe5172c7948a71ca9fe63062f23ad"
+      },
+      {
+        "yol": "airfoils_polar/sd7032-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3659,
+        "sha256": "26d8db9c0f273c17d4eede90963a6eab2bd01c293af18fb5cfc39fea4146f958"
+      },
+      {
+        "yol": "airfoils_polar/sd7032-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3529,
+        "sha256": "1cd9e7be7df5febfc7904e37ce124540e16fa828a33be20d5ab6aac131690813"
+      },
+      {
+        "yol": "airfoils_polar/sd7032-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3659,
+        "sha256": "79eb19cf75f5a238be3218ffe0a09aa66372c1574b02f8afc2f6729ed1760669"
+      },
+      {
+        "yol": "airfoils_polar/sd7032-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3659,
+        "sha256": "56cd624999e940870c8d62eefa0507ceef50c8e21c5b4785b926b71ac7b2ad93"
+      },
+      {
+        "yol": "airfoils_polar/sd7032-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3724,
+        "sha256": "e26ef3decb420c08d51919abf3b7b299f1138e3572d3f2684f40d5b8044b9781"
+      },
+      {
+        "yol": "airfoils_polar/sd7032-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3594,
+        "sha256": "8110d1394826a660dd734d538d69fde7cc0f65fac27ca0fa1766aa8f7a6134f5"
+      },
+      {
+        "yol": "airfoils_polar/sd7037-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3659,
+        "sha256": "03b4741d7bba5da94f7be10e1ae1ba7291ca0ef673fbaed67185408bb24f2566"
+      },
+      {
+        "yol": "airfoils_polar/sd7037-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3269,
+        "sha256": "cbd8b7388074b05a4d86b2fa77f7cbe7a6210417a99cbfbaa38d832201f9371f"
+      },
+      {
+        "yol": "airfoils_polar/sd7037-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3269,
+        "sha256": "44506228fb21c27dfb64b603951a49335765c1a98cd005435564a163c6072036"
+      },
+      {
+        "yol": "airfoils_polar/sd7037-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3334,
+        "sha256": "0b835e87cd738c20781ac3239cba7a20740d77ccd069270bdbb99f968d99c764"
+      },
+      {
+        "yol": "airfoils_polar/sd7037-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3334,
+        "sha256": "a038eb744725647ae1c6a72d5239e96e6dff93517d3d79256f4d874d66ce875d"
+      },
+      {
+        "yol": "airfoils_polar/sd7037-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3399,
+        "sha256": "51cd96257e667aae6857bddead755dd1d8a5c40016e888ac59571199c554c5e3"
+      },
+      {
+        "yol": "airfoils_polar/sd7037-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3529,
+        "sha256": "7f838c099515f6339a0fc044ba658200f65985574a6c5fab8a4780ff5e0edd8c"
+      },
+      {
+        "yol": "airfoils_polar/sd7037-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3659,
+        "sha256": "b1a009f8956a2cf6aed199c66d5574477f87dcb9d9e07ff708e925dea4dc387b"
+      },
+      {
+        "yol": "airfoils_polar/sd7043-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3334,
+        "sha256": "b5840bd5de13fedebe7fe1d8877b84b146f21edfc73afe88c4b45e94da6d37a0"
+      },
+      {
+        "yol": "airfoils_polar/sd7043-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3464,
+        "sha256": "7f80c2898c8342d863e916dc76dde7d5c96d3d878df7a655c6560c5446eeed3a"
+      },
+      {
+        "yol": "airfoils_polar/sd7043-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3399,
+        "sha256": "55815ce96e81a18fc60c8f2746e5fd1954bfad172987e0ecfb91b54a43cff1c2"
+      },
+      {
+        "yol": "airfoils_polar/sd7043-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3594,
+        "sha256": "17658a2f5949dbf13acc3c7f244e21903f8fc3c93649cf9eb2c6bfc6a84e251a"
+      },
+      {
+        "yol": "airfoils_polar/sd7043-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3659,
+        "sha256": "e74f2db4e4f1a98b870507b1c79af16f9076f703855d901f5e2672858ee9466a"
+      },
+      {
+        "yol": "airfoils_polar/sd7043-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3659,
+        "sha256": "9d0498bdf51d766e68501a0471548f9a2952234000c43b2ece684fdd16dfb3f9"
+      },
+      {
+        "yol": "airfoils_polar/sd7043-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3724,
+        "sha256": "527793d94615251657265ef6bb394a71aa0970d51ffd595b15987a8a7d024744"
+      },
+      {
+        "yol": "airfoils_polar/sd7043-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3724,
+        "sha256": "b8fee3d996805ae6f8619c7c2c599c96302438bfa720428824cf784e6cd6f0a2"
+      },
+      {
+        "yol": "airfoils_polar/sd8040-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3593,
+        "sha256": "c671a217f66565dc99526362093fc2d78ea5656a1952d45eeb1d5fc6b4f0af92"
+      },
+      {
+        "yol": "airfoils_polar/sd8040-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3658,
+        "sha256": "cbb7065a02cd839c3c7d3a01e9b7c5e1d2a7d1e5a4da1c75ba5645626258a207"
+      },
+      {
+        "yol": "airfoils_polar/sd8040-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3463,
+        "sha256": "6fc6afed298b552e9ce5aed6a00de5c07350391563e792aceb3800b807cf8984"
+      },
+      {
+        "yol": "airfoils_polar/sd8040-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3593,
+        "sha256": "3d7f270c59a4f52d40c26cfe47a01fa3e3d717f3e729b80ac524cfd381493c75"
+      },
+      {
+        "yol": "airfoils_polar/sd8040-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3593,
+        "sha256": "ffae6ceb36ef9e44ae66dea37864eb8801b3addcc71afaf8bfcfe71dd9007fa1"
+      },
+      {
+        "yol": "airfoils_polar/sd8040-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3723,
+        "sha256": "aa5a0d1c442fdddba42ac0ab1b453a2e87e958b42d33b32bd2c8fc5092c0ca67"
+      },
+      {
+        "yol": "airfoils_polar/sd8040-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3723,
+        "sha256": "ab53faa183ec499e072b9e8545135971ff2dd1fd63ebdbd0db78e67dc66dc053"
+      },
+      {
+        "yol": "airfoils_polar/sd8040-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3723,
+        "sha256": "477d7138b989ffdcb8a23a5a7d91d6a1313234c9989350b02fa22cd3316354c2"
+      },
+      {
+        "yol": "airfoils_polar/sg6041-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3522,
+        "sha256": "eb650442a0cca09decd335ace5372edb5336b253f4f1d5168b60d1b7acfc29d6"
+      },
+      {
+        "yol": "airfoils_polar/sg6041-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3457,
+        "sha256": "5ce3e1d21f0397aef33fd9aed3b8cbb59fa0c1e27bf8ba6aafcf8ae93edd620a"
+      },
+      {
+        "yol": "airfoils_polar/sg6041-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3717,
+        "sha256": "541323acb2e0ce07e2058bfe07b5c663799ff15b040df0a289ccf3452e600690"
+      },
+      {
+        "yol": "airfoils_polar/sg6041-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3392,
+        "sha256": "a57aa0321cf30982e961da3a6527b44aae952100587d983bcbed107d1f4a6107"
+      },
+      {
+        "yol": "airfoils_polar/sg6041-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3522,
+        "sha256": "2ba95cd0384aa2b7d34e2a011a9bf8fdcb59550c86012d50f4c6f15a1fd8a019"
+      },
+      {
+        "yol": "airfoils_polar/sg6041-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3392,
+        "sha256": "3d8817c2cfb107d8c2cdc3e997911740a267991845fd4ca61b8276038f17a723"
+      },
+      {
+        "yol": "airfoils_polar/sg6041-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3587,
+        "sha256": "b37ff0b590f7d54dd09bc5b94351ade9c7575ce768d44ae6e3ba38c8dc32d629"
+      },
+      {
+        "yol": "airfoils_polar/sg6041-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3587,
+        "sha256": "15e0939d73faacafd9b79995c0bbc89ac9852d6e9aa938bc8683354c6a686f33"
+      },
+      {
+        "yol": "airfoils_polar/sg6042-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3457,
+        "sha256": "69b4e8b02155200176215872904f702fcab58b68e13e40740a15ca1c803ec115"
+      },
+      {
+        "yol": "airfoils_polar/sg6042-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3717,
+        "sha256": "576153c2473a69265820dc22440fb9285f59f4d755053f6cd9077e9c32ad14f2"
+      },
+      {
+        "yol": "airfoils_polar/sg6042-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3392,
+        "sha256": "15d1f71b4efdff34e24c588a0008c3951447903f1d73a9f01f515a59c329e2b3"
+      },
+      {
+        "yol": "airfoils_polar/sg6042-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3457,
+        "sha256": "f46dcee3b0726924256f648db9d242745eb06f2842c9eaca06806b4132e58e14"
+      },
+      {
+        "yol": "airfoils_polar/sg6042-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3652,
+        "sha256": "eeedc520d5b1a40b969a2cdcf0f63d5228aec3ecba42ca685fa74be9ec1db7cf"
+      },
+      {
+        "yol": "airfoils_polar/sg6042-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3652,
+        "sha256": "38f18f4fad2384c85ffe61b515e07870feffcf518416681fa519a866bf0917f6"
+      },
+      {
+        "yol": "airfoils_polar/sg6042-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3717,
+        "sha256": "a45cff402059e4896ab0d832b5c56ae71ad7a2caf1f3e92e14b795e37fedd346"
+      },
+      {
+        "yol": "airfoils_polar/sg6042-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3717,
+        "sha256": "dc0b5acbb9a63be72260f0927d4cb36364cd6e04f1e3e798605aa376a6a6a9f8"
+      },
+      {
+        "yol": "airfoils_polar/waspsm-il_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3206,
+        "sha256": "20cdff16ff3ac294d30241d56e22f417a0920c64aad664d3b6e1fbd2332072dc"
+      },
+      {
+        "yol": "airfoils_polar/waspsm-il_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3336,
+        "sha256": "ac769244e48aa034817b3f0de3cd756cc5900521647ea00e47fe2ed19b6b8292"
+      },
+      {
+        "yol": "airfoils_polar/waspsm-il_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3336,
+        "sha256": "ba3646442e6fcdff8cb98e0a6afa9e8dd0bc80cd9de6d703a0ebe17c08c4b27f"
+      },
+      {
+        "yol": "airfoils_polar/waspsm-il_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3466,
+        "sha256": "55c873635511d29e804c5a6a677dd55531a471cfde34cdc91ce6825566295def"
+      },
+      {
+        "yol": "airfoils_polar/waspsm-il_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3466,
+        "sha256": "0284ca3d75df69044c514678c4b92bd5579a39e89d4df29be54a328be3a8e005"
+      },
+      {
+        "yol": "airfoils_polar/waspsm-il_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3596,
+        "sha256": "53711a70eaad5b6c9034ac353f07c7362e827f9ac5a3da32872a44a32cc9511a"
+      },
+      {
+        "yol": "airfoils_polar/waspsm-il_re450000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3531,
+        "sha256": "411a200f2fd1598640d7cadb244be18aa5cad98bfcffff85404b4d92900d46b1"
+      },
+      {
+        "yol": "airfoils_polar/waspsm-il_re500000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3726,
+        "sha256": "926ab89d847ab886959cc578cbab981b39b21363bc45f675904207d87f8212b7"
+      },
+      {
+        "yol": "airfoils_polar_flap/clarkysm-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2954,
+        "sha256": "6f311882ed7b38dca774c8936d25fefd9940f1ac496652976757b17657aaf9a2"
+      },
+      {
+        "yol": "airfoils_polar_flap/clarkysm-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2889,
+        "sha256": "275096de2411618d0a4a9975ebc943b2d9450d1508a17cc0ff08f83f440e5b84"
+      },
+      {
+        "yol": "airfoils_polar_flap/clarkysm-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2564,
+        "sha256": "da44f2f48fb534c7b189ea2756fea9e331ef6dc3c446b40f05be16ca9c0e58de"
+      },
+      {
+        "yol": "airfoils_polar_flap/clarkysm-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4631,
+        "sha256": "725cecff401cca5751d4da2f2104e66ca6063a8ba03ad00b28bc21412b48bf16"
+      },
+      {
+        "yol": "airfoils_polar_flap/clarkysm-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2889,
+        "sha256": "2096fef132bb63abf0a59651ffb67d0407af2486faee14c11ea0cbaf191351dd"
+      },
+      {
+        "yol": "airfoils_polar_flap/clarkysm-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3019,
+        "sha256": "61d9548182859a12a710a5b95d79ca4b59a94f21c197604101e5fd01f22c56d2"
+      },
+      {
+        "yol": "airfoils_polar_flap/cr001sm-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2824,
+        "sha256": "39bbb55a0ccbd0b6719eed258caed754bc4a41394e3282d7518831ec20e95a08"
+      },
+      {
+        "yol": "airfoils_polar_flap/cr001sm-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3860,
+        "sha256": "9ce4145a724d5a4162da87499c49c5c18f1fa6ea704973f0d49152b5d5283545"
+      },
+      {
+        "yol": "airfoils_polar_flap/cr001sm-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4076,
+        "sha256": "8fdae65adee79ae19c4b153b122102c4d90356065119b60ef5ae0a0450095365"
+      },
+      {
+        "yol": "airfoils_polar_flap/cr001sm-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4076,
+        "sha256": "2950ff8be15c2574fc0141b76d5676cd33ace3b85d775248b332bd1567f28b21"
+      },
+      {
+        "yol": "airfoils_polar_flap/cr001sm-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4184,
+        "sha256": "c784af380919359075861bc10193c26b800b523aabc7f55ad94b779c38ebd5ef"
+      },
+      {
+        "yol": "airfoils_polar_flap/cr001sm-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4292,
+        "sha256": "a1255922024e09579a65ca57ed4f67bf7f146a77ac5096abd615638309fb5fce"
+      },
+      {
+        "yol": "airfoils_polar_flap/dae51-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3435,
+        "sha256": "8c993176a31d4c095344c9335a8772a8a55af8d801ec9724452778f86c8dc083"
+      },
+      {
+        "yol": "airfoils_polar_flap/dae51-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2304,
+        "sha256": "016ee5dda77b442e1a54c9e91230fe07b0e8c1288d688a61b97ef0b0a76fff7e"
+      },
+      {
+        "yol": "airfoils_polar_flap/dae51-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4083,
+        "sha256": "452010bbd11fef692204177a12636096179084c65b821adb68518abb79836b4e"
+      },
+      {
+        "yol": "airfoils_polar_flap/dae51-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2499,
+        "sha256": "78b839c500ae0cee4ddd49116d7966b6cc6f3c372eef544dde10c636fa0734cd"
+      },
+      {
+        "yol": "airfoils_polar_flap/dae51-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3867,
+        "sha256": "c9cf95d0c780eab9b807fd95a8b0343048ff399ad2d9de94704e253c7f21fdfa"
+      },
+      {
+        "yol": "airfoils_polar_flap/dae51-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2694,
+        "sha256": "9ae164be3f37b9b59af0ebffd67db57dfc34e347ce8a381e5909c60515b50168"
+      },
+      {
+        "yol": "airfoils_polar_flap/e174-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3224,
+        "sha256": "1b0efb18bca557dc4cb3fdf5622c051ccd1caa2a9cea85f676e3f34c21eb31b4"
+      },
+      {
+        "yol": "airfoils_polar_flap/e174-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3548,
+        "sha256": "d962c601c4a14f0862048a2d1ef8f08c1394a3bdcd8f7d51e4bd84caedc08589"
+      },
+      {
+        "yol": "airfoils_polar_flap/e174-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3008,
+        "sha256": "0ae31bb8b15696f591e1dd3561a923ec4190add8c86a8f367536e705d292e040"
+      },
+      {
+        "yol": "airfoils_polar_flap/e174-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3440,
+        "sha256": "05812d6261a70868afba28e598e9b33a245d654f63f6af41c04856d2dd71f87d"
+      },
+      {
+        "yol": "airfoils_polar_flap/e174-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2900,
+        "sha256": "af91c7cadb7efa595963612bd56e5a2bb2772428c7a4b8ff44a7200ec75b26fa"
+      },
+      {
+        "yol": "airfoils_polar_flap/e174-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3224,
+        "sha256": "13ea04bd060b3e2358999f9e07160678d5dedfe18152b1e993beaee8d863ec10"
+      },
+      {
+        "yol": "airfoils_polar_flap/e212-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2824,
+        "sha256": "b57cc1f402b842c56de6b00db4cc0ef16993180b55ec855ac6ae8a1b34d0fe75"
+      },
+      {
+        "yol": "airfoils_polar_flap/e212-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4299,
+        "sha256": "3fa675ff034c1254a3a316ff37dce0ea1a3fb29d31ec681d99ce024a0079bca8"
+      },
+      {
+        "yol": "airfoils_polar_flap/e212-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3435,
+        "sha256": "7f8115439405d39e4ea33f73ff0ebf74dda26812ad9fd3ede39a2fac15874e61"
+      },
+      {
+        "yol": "airfoils_polar_flap/e212-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3111,
+        "sha256": "1cc742e0793e32f5b0bead44f1a4c791e77e476cfbe62c16c14dee0325254b65"
+      },
+      {
+        "yol": "airfoils_polar_flap/e212-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3327,
+        "sha256": "0718c7c38efa75695319af53765e4a37228149940baa0d0803b69381919488da"
+      },
+      {
+        "yol": "airfoils_polar_flap/e212-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3219,
+        "sha256": "21eace3e6ea1b3778cd8f70a37a1a5b807e1168ab3ebb231d0459a77d51250ed"
+      },
+      {
+        "yol": "airfoils_polar_flap/e387-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2759,
+        "sha256": "98d7f94d303a417bb44ec2c3e696696fe261c5e0241af4127ca44c4f0678db89"
+      },
+      {
+        "yol": "airfoils_polar_flap/e387-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3749,
+        "sha256": "a454d74e0d181ff9ba9d9aa79fbca74776c97f067a590acf0d7d45d1d8b57623"
+      },
+      {
+        "yol": "airfoils_polar_flap/e387-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3965,
+        "sha256": "8a8c3d016c0d4ba1e6b931d4a27d9db8a6285c648c45c1dd60a50cd36b44bcf6"
+      },
+      {
+        "yol": "airfoils_polar_flap/e387-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2954,
+        "sha256": "97306c055e5898ca2f466a37ad05b77ff9ca6b2de0067ef0ee91b207b7d660fb"
+      },
+      {
+        "yol": "airfoils_polar_flap/e387-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3425,
+        "sha256": "161e3262eec724a3f73a7534e6ab1bf689158642130cc19aeb17431f769150d1"
+      },
+      {
+        "yol": "airfoils_polar_flap/e387-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2453,
+        "sha256": "119f8b0eb48be4ca1753a7199d0b57924d4094726ea7262aa208738df9b7a5cc"
+      },
+      {
+        "yol": "airfoils_polar_flap/hq2590sm-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4198,
+        "sha256": "f98e6b8d1ffa168feb5eab37cbf9296bc5a1bebf09cfb962018aaff0e4c656e3"
+      },
+      {
+        "yol": "airfoils_polar_flap/hq2590sm-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4414,
+        "sha256": "61e23ec42d39288446a83240db350ac9cbf5d1f29a52afdc109f4a9d65fafc5a"
+      },
+      {
+        "yol": "airfoils_polar_flap/hq2590sm-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4090,
+        "sha256": "716654c14478678e095a15a74ddd542dc0da35a3a2732a5163a1900b2e388f40"
+      },
+      {
+        "yol": "airfoils_polar_flap/hq2590sm-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4198,
+        "sha256": "60825065aeaf434f73844d2aea35f4cbca1cf8b677f08c06d42b3436932af4b8"
+      },
+      {
+        "yol": "airfoils_polar_flap/hq2590sm-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4414,
+        "sha256": "3df869fa46f9f802e59cc4be66cfc7b25a0fa7b8979954176bfdf17f63f0c285"
+      },
+      {
+        "yol": "airfoils_polar_flap/hq2590sm-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4738,
+        "sha256": "ee9669fe7e5606902431aa961cb501d26824c3777933a05dc423b5320339e565"
+      },
+      {
+        "yol": "airfoils_polar_flap/hq3010-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3328,
+        "sha256": "ddf70e3999861dc290a89598d10c1a671cf0e74e834963b1c5450db4f27069f6"
+      },
+      {
+        "yol": "airfoils_polar_flap/hq3010-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3112,
+        "sha256": "bbe62138a880c865ef60f65afc0672c37c54aa3c6228433e27f4a2f6ee823c3c"
+      },
+      {
+        "yol": "airfoils_polar_flap/hq3010-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2629,
+        "sha256": "8e61b3f8a412a708570334810ffa971869faa5adc6b819327b88555e9b6c75d6"
+      },
+      {
+        "yol": "airfoils_polar_flap/hq3010-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2889,
+        "sha256": "1dd57a20a8f186a0e4289dae322a49d2f0d4d0d1d4eca8b01d493704ca35314c"
+      },
+      {
+        "yol": "airfoils_polar_flap/hq3010-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3112,
+        "sha256": "965a24dca86c46ff4d7a211a7e507074023e86fe33b2ec3de823eeee7fb363e6"
+      },
+      {
+        "yol": "airfoils_polar_flap/hq3010-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2788,
+        "sha256": "0c787257f6b4a05433dd46771e3d80c7726ac44304a5a167aee57e9b7229a4ea"
+      },
+      {
+        "yol": "airfoils_polar_flap/mh70-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3019,
+        "sha256": "40eb3a73fe742a836fdc2e419762f56d3bb863481f681320b35b117b7b749094"
+      },
+      {
+        "yol": "airfoils_polar_flap/mh70-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3019,
+        "sha256": "3c82cf70f096ec5baae8f0e3791f2fcf2141f989fe8c1fd62bd0117fcd24aaf3"
+      },
+      {
+        "yol": "airfoils_polar_flap/mh70-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3019,
+        "sha256": "97b25e0e69ba0beee69e6a8590c01a107450e11bc3edced871b49eaea0a5f1a1"
+      },
+      {
+        "yol": "airfoils_polar_flap/mh70-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2889,
+        "sha256": "f62b560b3a45ed738272e8607ed163dbfa4e0825f3d11ccacffb9abd1871a5b6"
+      },
+      {
+        "yol": "airfoils_polar_flap/mh70-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2824,
+        "sha256": "e9d0545915722c9704c5c5d483abc956c13affc65d396a7fb1f5c41d4414bd6f"
+      },
+      {
+        "yol": "airfoils_polar_flap/mh70-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 4520,
+        "sha256": "99f39261d5809885e90cca1732a53c85e3c6f92e127a1c81051806eda2f84c82"
+      },
+      {
+        "yol": "airfoils_polar_flap/n9-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3001,
+        "sha256": "cb1f438689a80c0cc7aa2d86488f98ef7fa5a6fb687f2f3b8db040d8fcc52bfe"
+      },
+      {
+        "yol": "airfoils_polar_flap/n9-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2806,
+        "sha256": "ab7e6cb2db2f2a75006848cd96e084c745c2d740f02e77bad502ed2f75983010"
+      },
+      {
+        "yol": "airfoils_polar_flap/n9-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3066,
+        "sha256": "1da085ab787312b5ec917464e04dbf416dac08a7a548c105e80fa4acc28b07dd"
+      },
+      {
+        "yol": "airfoils_polar_flap/n9-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2871,
+        "sha256": "76094fcb5c8f5a4f92e9250924295c1b0cc30eb28d1a0e180dbc8a26cd6cffcf"
+      },
+      {
+        "yol": "airfoils_polar_flap/n9-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2611,
+        "sha256": "c1b104d47b8f0f42e7cb68cf6882101a24e77719a9a1658edde698f8b6c46b36"
+      },
+      {
+        "yol": "airfoils_polar_flap/n9-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2871,
+        "sha256": "fd89618605edba065e284fe69e00b7dd654a4b17b0226b516bba9891ea901975"
+      },
+      {
+        "yol": "airfoils_polar_flap/naca2410-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2877,
+        "sha256": "27b415d1808f38b1957ed2a9cb8aea9b75d934eab8878a8fd1a24a69756a6127"
+      },
+      {
+        "yol": "airfoils_polar_flap/naca2410-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2682,
+        "sha256": "f24952b956b50dd1a7fbc9370700d4bfba95f938d701f9e7cc49d9226b3851ff"
+      },
+      {
+        "yol": "airfoils_polar_flap/naca2410-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2942,
+        "sha256": "2795ddec0df95c2a2f8828ed22573cbc8cacb080ca2bf1a6e0867115bea25e08"
+      },
+      {
+        "yol": "airfoils_polar_flap/naca2410-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2747,
+        "sha256": "258a3324776eb40602aa2c8316f98951c409520b424ce26f6f7c91229d79cc5d"
+      },
+      {
+        "yol": "airfoils_polar_flap/naca2410-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2877,
+        "sha256": "a3eeefb10b101953a9af86eae14f2c1c55521a36cbc480bde0f2eacc78cd1897"
+      },
+      {
+        "yol": "airfoils_polar_flap/naca2410-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2877,
+        "sha256": "4da6c12339b9e74c78f3038e0be571538ad95acfbc1f2917b0f334e5bfeb74d1"
+      },
+      {
+        "yol": "airfoils_polar_flap/naca4412-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3007,
+        "sha256": "3d639dedbd3d9c607f756d22fbc7f428afbcb11243e7f988b4c8b5b951725617"
+      },
+      {
+        "yol": "airfoils_polar_flap/naca4412-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2877,
+        "sha256": "632d8e901c330ce9bc77a0dba6b0eb0770e240ca5279c2f973f6e6e95230f2f0"
+      },
+      {
+        "yol": "airfoils_polar_flap/naca4412-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2942,
+        "sha256": "c69b0e3f96ecc26f199bc4d0d61200bdaae73294dc3b019bbd166b701eb1f754"
+      },
+      {
+        "yol": "airfoils_polar_flap/naca4412-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3007,
+        "sha256": "5a385375e62339cb9a5ebc72909414d700bab812b75f09e121bdbd1c03f4e0c6"
+      },
+      {
+        "yol": "airfoils_polar_flap/naca4412-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2877,
+        "sha256": "689b6ae6df70c22ae680970994c5072e63d06bf3ddd9430fc58a7d370a1dd906"
+      },
+      {
+        "yol": "airfoils_polar_flap/naca4412-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3007,
+        "sha256": "11e17533aa0122dd93db10f6064127f04a88daaecb5004c072d95b22970d3d7e"
+      },
+      {
+        "yol": "airfoils_polar_flap/psu94097-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3007,
+        "sha256": "f1e2acc51563dbb0ebd67a968c025429550c19dcecc1ae48fe676c8db5f740b0"
+      },
+      {
+        "yol": "airfoils_polar_flap/psu94097-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2617,
+        "sha256": "49cb2a517868bb508eb47154ceaee8f4131a5d306fdbbf86d7bf7fd8c83c7b86"
+      },
+      {
+        "yol": "airfoils_polar_flap/psu94097-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2357,
+        "sha256": "8f2ee425aaad6869287774352434b3d793d1aed831396afe22b50bb0f6ea3772"
+      },
+      {
+        "yol": "airfoils_polar_flap/psu94097-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2162,
+        "sha256": "3fc278f595d2f32c6d77a7bba9b99435eda201b960fdce25653cf19da38923d1"
+      },
+      {
+        "yol": "airfoils_polar_flap/psu94097-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2812,
+        "sha256": "74c4c2be4bd4e29f2f4f62983c59166d9ce0af3e5098e2dda725a7dc2c1fdc3c"
+      },
+      {
+        "yol": "airfoils_polar_flap/psu94097-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2747,
+        "sha256": "d2dd2126ce1774ff690f589dc28b0a88e1fb7834ed73e103ad441a559cc04327"
+      },
+      {
+        "yol": "airfoils_polar_flap/s2046-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3069,
+        "sha256": "65e558148044db7b5c509d45d941e267a85e92f5904c939f23b748d6490546de"
+      },
+      {
+        "yol": "airfoils_polar_flap/s2046-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2939,
+        "sha256": "00fc04b9cfac27c553e5c9222f22ef31123fe79b38471e42ad41b208fb8299ed"
+      },
+      {
+        "yol": "airfoils_polar_flap/s2046-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2809,
+        "sha256": "b4bb86fb35d240d3b68b5975425cf6800a5761735a549a8d2acadc50c66b1d15"
+      },
+      {
+        "yol": "airfoils_polar_flap/s2046-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2549,
+        "sha256": "d7307ca562c2f39ca82a1ee3dc5d40f19348488c767c635e3ac4176d7e968e55"
+      },
+      {
+        "yol": "airfoils_polar_flap/s2046-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2809,
+        "sha256": "a8511d10de4b3a7eebbb922c77c496170c24a3882dc826849efb3fc35da3b714"
+      },
+      {
+        "yol": "airfoils_polar_flap/s2046-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2744,
+        "sha256": "92f6754fa445e21bb77d27c5d9a9e9648d4f52105a284ce823355f8c9c31fe72"
+      },
+      {
+        "yol": "airfoils_polar_flap/s2091-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2874,
+        "sha256": "01861a3d85256b11fd0acc1b352e75b2d5b8fbc0e0db176bc5512e4bfb3dba68"
+      },
+      {
+        "yol": "airfoils_polar_flap/s2091-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2939,
+        "sha256": "83f25e386663687179e6ab5b5ec72ef9ba9a931ec904e6d5c1f2e2d0f8f2a842"
+      },
+      {
+        "yol": "airfoils_polar_flap/s2091-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2874,
+        "sha256": "8cd3d7b6c9cd6ad7ce3e89766c248f5973ad5991acab581d8db807d051a68e47"
+      },
+      {
+        "yol": "airfoils_polar_flap/s2091-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3069,
+        "sha256": "a106cf4141faa066c7730f9d8c23ab7ad94c905f96cbac2440faccff940be0ae"
+      },
+      {
+        "yol": "airfoils_polar_flap/s2091-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3004,
+        "sha256": "f18e9c4c221982be4423c90f01e331c47389b623005c3b924204e6e2446202d1"
+      },
+      {
+        "yol": "airfoils_polar_flap/s2091-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2939,
+        "sha256": "90beabed2cfea51b88b1a962b9c81a18b97357ea004fedd3ceb65e41aea4668c"
+      },
+      {
+        "yol": "airfoils_polar_flap/s3010-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2744,
+        "sha256": "157c0feefb12d90a35cfb629059f805012e3a6d3ec386c77f42296a8d41ca7d5"
+      },
+      {
+        "yol": "airfoils_polar_flap/s3010-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2939,
+        "sha256": "8ac4d0274eb34f684f143b7c924eb0b0b1a7b2d7626ba27278dd410dc357aabe"
+      },
+      {
+        "yol": "airfoils_polar_flap/s3010-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3004,
+        "sha256": "cb7e55924698c5e4e8c39985845fada861767685b7f98ee2b8f9bf2b74c3e293"
+      },
+      {
+        "yol": "airfoils_polar_flap/s3010-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2874,
+        "sha256": "1f948b6d515cbea8c5cab412a82bcbf63b6f061d309cb5bbb17f62bd55e09bfb"
+      },
+      {
+        "yol": "airfoils_polar_flap/s3010-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3069,
+        "sha256": "f07586dbc46a4140476a87f9f95ee006c49451f15f66d9347d70c6a61f84ae8b"
+      },
+      {
+        "yol": "airfoils_polar_flap/s3010-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2939,
+        "sha256": "59a77b7dca0ab27cf0aa952d6f954ced0e13b4d86755a8fac57619791c1566ce"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4062-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3069,
+        "sha256": "b6991706ca8ebdbdb0e67bb7e7d165496178f0e867287e6a703b7afb963213e8"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4062-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2809,
+        "sha256": "f974a657d1e77af642fa939731188f8869c65856c269b002764bf352f2058a02"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4062-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3069,
+        "sha256": "e0fee0f5b710227780e332c3ba2a6075def83dad6dff693f2911b62e9d8cf9f7"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4062-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2809,
+        "sha256": "ebe9cc665ca7b2a98e63a737138563839eb5b899087420d2be7a6f0c9e67c7b7"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4062-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2484,
+        "sha256": "8221d5beb6e7d1412a86ad344d674f6bd100443a5417834cefed6a2895825cbc"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4062-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3069,
+        "sha256": "229e03981247f414823dadc14fd7a471852115ac7b61eddee5b734f9e0f60d75"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4110-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3069,
+        "sha256": "e88719d0675cdeed8e452f52739524547a3ffa5cd2b0e2b768a1dd80daa69f1e"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4110-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2939,
+        "sha256": "6f2fe75fe5d97e846e68698c7b1c540cf75944e374c06850120d42abe8e8aab8"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4110-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3004,
+        "sha256": "31e14040fa934503a268514af3c9a932c14d8ad32865b786dbc32c0a73c082ba"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4110-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3004,
+        "sha256": "98469dcf5c894985fcbbbdacdedb56dc25e04361e827cc13411deca1022a1f46"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4110-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2679,
+        "sha256": "f3a99a4c0dbf2b2cb53325f7b4dabc557817e476f0de871c66ddfb440964e5a7"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4110-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2809,
+        "sha256": "1f9cabe1f25088886efbc7a0b565535cb841cea6f93c1e0f72e43876fc73518e"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4310-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3069,
+        "sha256": "7811ec1ab6e1c9c9e30eeba8d0e9676a7976a719cf74d08dcbdc2fd578e68516"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4310-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2939,
+        "sha256": "b45c9d03f3f85ef4da0ae0638cce8a3ae23cc51341bbdd00ada00cd14356353d"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4310-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2939,
+        "sha256": "5bc6e73704ada74a5c040643fd1f5c3622d1038d9ceae4eafd631e8afdd46c06"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4310-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3069,
+        "sha256": "b521aad30dacd7fa40206c59bffc6ad93c996cdcd0ae07676c1e672539ae6c73"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4310-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2874,
+        "sha256": "e932db277d651c3760471df3ed08848a3e567e3cd2527e6397731e027f77d45d"
+      },
+      {
+        "yol": "airfoils_polar_flap/s4310-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2939,
+        "sha256": "e7247b1da930afd87a6fe16701fea4082c5649a5e99d69993cf9a5a473943289"
+      },
+      {
+        "yol": "airfoils_polar_flap/s7075-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2759,
+        "sha256": "b05aa0e123d42a923a6dec62b3ed439ec125ff15f13ff6bdcdd6a97e847b9bb2"
+      },
+      {
+        "yol": "airfoils_polar_flap/s7075-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2759,
+        "sha256": "b0a6340b2b43fa7a9335a73160b3fa5b8173906ac913c7a6ff882a901df3c564"
+      },
+      {
+        "yol": "airfoils_polar_flap/s7075-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2954,
+        "sha256": "78c8dae2b0d85867c122586e1722b57087ab20be6de1cfa515a0a9782bdb7a40"
+      },
+      {
+        "yol": "airfoils_polar_flap/s7075-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2564,
+        "sha256": "8c58e8db9542406c00ea7ad98f990817bf3e65e0604a34201f4c23d448c379e3"
+      },
+      {
+        "yol": "airfoils_polar_flap/s7075-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2434,
+        "sha256": "a975397682475cd423160f597df3e7dcb82bcda6528d664a4895b59694673578"
+      },
+      {
+        "yol": "airfoils_polar_flap/s7075-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2889,
+        "sha256": "853fb8537a8e5059141287d43fd66135974d83644391f69759195c1ce2732d03"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd6080-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2629,
+        "sha256": "f5914c1ddb56bffb1a94d097e089c46501e2bd06e1f65940512837239f6c1fa7"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd6080-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2564,
+        "sha256": "6c75eee9e9680c04cab8c3624e911cd76ffa5adfd3313045f96c7eec50b0ab96"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd6080-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2500,
+        "sha256": "8799f39e49120bb8fc849e0693d07212206cc91331ac5e49f16955c597209ad6"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd6080-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2564,
+        "sha256": "d3a4bb97ac1d87333a995e1ab2ed957d179d43263831b411b22dbd738cf07fd5"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd6080-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2694,
+        "sha256": "02ec1ef9668417601da0fdaff5d19f0856f80b35e5959ec464eb2d35b2f78926"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd6080-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2370,
+        "sha256": "29fb1129ad0ea5854c3917b011093c0c2a0b286d1a1cb7acee28cb0108f4833e"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7032-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2694,
+        "sha256": "392e99947478db0e3f31c33cef870d9a2c385d0e233511fc8483a7cd8b83e405"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7032-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2824,
+        "sha256": "6083691ef1b391cb291f15a952b26ad37885ea4a8ec096da162287f6e35a1c6e"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7032-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3084,
+        "sha256": "d95a2cba16f9e0a50914ba33aa280110e04432dba4e78bf80396942191912ed3"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7032-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2889,
+        "sha256": "f519a230f64fe13719e8489533babcde80a41c08d0ef572e846f8889dadee863"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7032-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2889,
+        "sha256": "eb2f192cd11fde6ffd466acec509b44eb015d3959382599435ee3329b3f7b7f7"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7032-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2954,
+        "sha256": "6626d6f092b56d5987de49eb9b535e6e95ce3a84a5c3b312794f41dbb93fc034"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7037-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3084,
+        "sha256": "2b4fac788f14c674585077042142e4a42096ff5419668d858321fb65c4336bb3"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7037-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2500,
+        "sha256": "0a95e03e8ebee41238bb97e584c5ebed13ddb1df4b83d9c40898fe291aabea2e"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7037-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2954,
+        "sha256": "fc618da590738371f8794f84b59255988758de99b41c7527137bc4d91092badf"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7037-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2889,
+        "sha256": "8a208976d78cc963bc4739842af62132c32d62302613d38f19baafc81ac48706"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7037-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2889,
+        "sha256": "24ec336b0a1bffa2f69d0eaf3597598404f53d54db75bbd95879b94c61e20185"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7037-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2369,
+        "sha256": "417dec6e852919db95be6e8b5efdffeec0f355067863788f30b86365d2470349"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7043-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3019,
+        "sha256": "c71d0f1826a12b43ada370e743ffbf35e56449d6f2392815a11aa11e885b5969"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7043-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2889,
+        "sha256": "91adc8faf5402d22845af23f9213c1c376f8f2e637abf9b7c22c67fefc66b9de"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7043-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2954,
+        "sha256": "51cb7f4dfddf3d4fd21eb0cb26fbf2d0535159f3d35c825aac66bc80926754f2"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7043-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2954,
+        "sha256": "1f3b3512eb2c6f95bb7f70b15700dbc83d726afba7e2e8367d1271b19c951e04"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7043-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2759,
+        "sha256": "1f1fcad0771e8a8bbb247bdf612a3ad501560df223819461a8013930096a0bae"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd7043-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2824,
+        "sha256": "0ff133979a5000abc42444a565cf0e275997b7044a98296b882f30a081c13b73"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd8040-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2889,
+        "sha256": "b1deb082f90675517358f602cb8d3d113857b8f9827a3401e7608edb185c769f"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd8040-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3019,
+        "sha256": "1a96b4f2838116751cfdecdb58f7412817f38f3553ca6140dbe1e79f1847e16c"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd8040-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2824,
+        "sha256": "9db7332f255ad50d09a891e7d570a4e2d623af8690de971106bb11a95502eff2"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd8040-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2694,
+        "sha256": "d83e8f12594e3ae152d5b685f08e159d0d497b8c863dff92e56ee774877eb7dd"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd8040-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2824,
+        "sha256": "86703b0819357fe265aa6f0583e76cf5f652716e18c9fa5bfc8a26c61cb83ee3"
+      },
+      {
+        "yol": "airfoils_polar_flap/sd8040-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2889,
+        "sha256": "409ac8710a326d9682e528e068082634589487b5ae88816b11d8d85b4630a249"
+      },
+      {
+        "yol": "airfoils_polar_flap/sg6041-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 3013,
+        "sha256": "d8e7f2f3f2301dd6b6c9b62928b322774c1e924ed21bf1fe9571e2470a74af8e"
+      },
+      {
+        "yol": "airfoils_polar_flap/sg6041-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2499,
+        "sha256": "f045acb3b505042eee76c50f1fd3311f27570376c47a31b10939341aedb70194"
+      },
+      {
+        "yol": "airfoils_polar_flap/sg6041-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2298,
+        "sha256": "1cf7efffd98897fb35749ae6e3235403f47e984bb72bc02aa8b15fe7af77e8fd"
+      },
+      {
+        "yol": "airfoils_polar_flap/sg6041-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2558,
+        "sha256": "57180356f3d0e6fa151cec209ba9d262223dbd91be0ab862a68897e44c0b4a7d"
+      },
+      {
+        "yol": "airfoils_polar_flap/sg6041-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2629,
+        "sha256": "2a33645d345dda5fbe5ab5aa3721860f5a5018c17135e3dfe06b935777f55fc4"
+      },
+      {
+        "yol": "airfoils_polar_flap/sg6041-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2688,
+        "sha256": "cbd09c103f67f3a7e4b65bd116dcfc1bd64e9a81102c1a59d05f896755e57ca1"
+      },
+      {
+        "yol": "airfoils_polar_flap/sg6042-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2564,
+        "sha256": "648a38c8550f9a1b8fbff8923d6eb06f883499890372b15a6f16ed977da28674"
+      },
+      {
+        "yol": "airfoils_polar_flap/sg6042-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2759,
+        "sha256": "3cf24c01dfb3aa6313b0617e84d0881db0fede123eb776a1059b132e930538e7"
+      },
+      {
+        "yol": "airfoils_polar_flap/sg6042-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2623,
+        "sha256": "194ab5d5877c1858572c74e542330b02d59cd38add8330db5c782dd48d00f06d"
+      },
+      {
+        "yol": "airfoils_polar_flap/sg6042-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2694,
+        "sha256": "512b033a982773815bb85a6e4a7b3aefbf547c7d1bf5625bef86d12a4eafddb4"
+      },
+      {
+        "yol": "airfoils_polar_flap/sg6042-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2558,
+        "sha256": "f16bb7a7cad12ba2972c31f0783647bf0ef5783ea0ddb1a23342b2cf5d55cca9"
+      },
+      {
+        "yol": "airfoils_polar_flap/sg6042-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2623,
+        "sha256": "c47cd8376dba577a30af1aed51ca9bcd1b0049f2db5543d9e8215ba74257979d"
+      },
+      {
+        "yol": "airfoils_polar_flap/waspsm-il_flap_re150000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2889,
+        "sha256": "0725be8b26786155c562ec65f0843e2807b17f6cb08e0aee307148110984b361"
+      },
+      {
+        "yol": "airfoils_polar_flap/waspsm-il_flap_re200000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2694,
+        "sha256": "40c08afa01d7544edfc69edc54a60a4c54022750d04d8fca814e55a228dd02f4"
+      },
+      {
+        "yol": "airfoils_polar_flap/waspsm-il_flap_re250000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2629,
+        "sha256": "2f2ccfa329da8e024d0b569fb96a914a9dc056582b0bcc5571c5e33575703aa8"
+      },
+      {
+        "yol": "airfoils_polar_flap/waspsm-il_flap_re300000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2694,
+        "sha256": "749691aeda3c152065268034f50cdaa47eb27f9f959c916a43312fdf67cc41e9"
+      },
+      {
+        "yol": "airfoils_polar_flap/waspsm-il_flap_re350000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2954,
+        "sha256": "60ae0d981e5166dfd12e71fb7715e4faf200204dbd6621517c9eec2b701c711b"
+      },
+      {
+        "yol": "airfoils_polar_flap/waspsm-il_flap_re400000.pol",
+        "mevcut": true,
+        "boyut_bayt": 2629,
+        "sha256": "7eebda15e0ab834bac09c64c49e3f17698b18c0579b2b2d455c7a09ecf35cb36"
+      }
+    ],
+    "profil_geometrileri": [
+      {
+        "yol": "airfoils/clarkysm-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1472,
+        "sha256": "910a7d02cf03537cf7fd25f1e3cf58a673bbd66a43900dd5c4d1933f50766d12"
+      },
+      {
+        "yol": "airfoils/cr001sm-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1667,
+        "sha256": "766f653102d98a54a3bb53996294bb977d95d8a969a066ff4639ea391c040891"
+      },
+      {
+        "yol": "airfoils/dae51-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1695,
+        "sha256": "db406f5297ece2c8800ad27ed82daa23d973b9fbef7b8ce63c799151d631ac02"
+      },
+      {
+        "yol": "airfoils/e174-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1301,
+        "sha256": "bd24b5ba0533352b04068777f8e2bcee9cba5ad037d1c2f8a49f004e6bf853af"
+      },
+      {
+        "yol": "airfoils/e212-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1296,
+        "sha256": "796e14ad9d7c4843bc1bb91491a5f4e620f58d869c834fbf0921135e70c90762"
+      },
+      {
+        "yol": "airfoils/e387-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1286,
+        "sha256": "1181c1ba90c88441eb219ecf6bfe3e21f9c83c842f0c9a81035046958b8469af"
+      },
+      {
+        "yol": "airfoils/hq2590sm-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1143,
+        "sha256": "a159e83d49e20135c54961f00115bd21f43c3248f922d7e562ce8de4598d7e90"
+      },
+      {
+        "yol": "airfoils/hq3010-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1635,
+        "sha256": "ded0e2bcbdde134f5f69097e26fc14d34026c798fc4bfefdec6bb934a1da55e1"
+      },
+      {
+        "yol": "airfoils/mh70-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1442,
+        "sha256": "f4493f592fc42b424c9e1d650af1b2ce00548dfcef0828fe3918d0e92d8fcc28"
+      },
+      {
+        "yol": "airfoils/n9-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 697,
+        "sha256": "3238889fceb700786b4c3c8a68794124e9b70f6235199bc5d954d701b5e6ec2c"
+      },
+      {
+        "yol": "airfoils/naca0010.dat",
+        "mevcut": true,
+        "boyut_bayt": 691,
+        "sha256": "44797270e8418eca8e5c2e8ff3833f40637c3ec724403ac635d71c051874cdfd"
+      },
+      {
+        "yol": "airfoils/naca2410-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 745,
+        "sha256": "370b0572f913e06bd48a2034aa02859d25307d66c3169b7f92e9a78f0f502b8a"
+      },
+      {
+        "yol": "airfoils/naca4412-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 745,
+        "sha256": "bfdf3a2c36de0622e64305bb51c27ccd885da50e3cc2a3cc133645307e0f0136"
+      },
+      {
+        "yol": "airfoils/psu94097-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1393,
+        "sha256": "40509ae3354c275b381b4904dc49a69bd3b248e240db6739e7d242e871bc9cbd"
+      },
+      {
+        "yol": "airfoils/s2046-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1308,
+        "sha256": "9cae78caf6b9d79bbc76fa724cdfc2580f1d9a7b7dde94a77c1bc643b7b5f10f"
+      },
+      {
+        "yol": "airfoils/s2091-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1294,
+        "sha256": "95f4386709a3c51575f2dd94ffeb723419c8102f80b63bb8cda5b46a9fc890d5"
+      },
+      {
+        "yol": "airfoils/s3010-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1294,
+        "sha256": "269da51358d7c90c74149bed852eb96a799b7b4e80d46dc175ba2d9ccc565c89"
+      },
+      {
+        "yol": "airfoils/s4062-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1294,
+        "sha256": "9f81578ca6db9782d5c2d41280c37f7b5ed330678d21f28e074d74360c24f0f7"
+      },
+      {
+        "yol": "airfoils/s4110-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1308,
+        "sha256": "60dcc7478f5be2b9e7ab2fd70cfb35f2915551f0e052dd10b78862c60b9cd9b5"
+      },
+      {
+        "yol": "airfoils/s4310-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1308,
+        "sha256": "52dbb5db78802f0de9682d65737f19048cbc6d12e3dcf3137a206b4468067903"
+      },
+      {
+        "yol": "airfoils/s7075-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1712,
+        "sha256": "d800a070c69fb50541de55e1a8e9741880269acbf25afb8ab38c9abdff43dcf8"
+      },
+      {
+        "yol": "airfoils/sd6080-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1295,
+        "sha256": "7d442d6053f6da67e2fe306e69a346a2c8c575ef16587b8219a1da34e2982b7c"
+      },
+      {
+        "yol": "airfoils/sd7032-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1295,
+        "sha256": "6a85268a58501998cad51c08f9764de15f1792a68be92d5e182750f9d9aacbf8"
+      },
+      {
+        "yol": "airfoils/sd7037-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1295,
+        "sha256": "45a0f3b16fec2aba34cef0107c88ca30bbd9066887519cca8da34e26b10012e9"
+      },
+      {
+        "yol": "airfoils/sd7043-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1295,
+        "sha256": "789b83fbe82bdb5e5573ac871b9ebff3e4d587a072c122f3f39fbab5d2593ea3"
+      },
+      {
+        "yol": "airfoils/sd8040-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1294,
+        "sha256": "6d9088ae8ad113f75f0c1c12c4c7e796b6e9c964dabfd3ed7e80b8b865e333cb"
+      },
+      {
+        "yol": "airfoils/sg6041-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1708,
+        "sha256": "dc30f59ca7de0f26a5ade3193f81ae66abf877f21c20d6fde6aa4d4c7dff901d"
+      },
+      {
+        "yol": "airfoils/sg6042-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1708,
+        "sha256": "bba870f544fe32426f243459c49030abedd4aedf0d941fd0232ed2ebc9b1feed"
+      },
+      {
+        "yol": "airfoils/waspsm-il.dat",
+        "mevcut": true,
+        "boyut_bayt": 1675,
+        "sha256": "6ad2c2646d571fdab05a2db328ecdc441a366d39a319a629bf35e9e3d687eaae"
+      },
+      {
+        "yol": "airfoils_flap/clarkysm-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1853,
+        "sha256": "a260d13706cf02ff37b803ff1bcb67ab7089ddef2771a867c1062f4869d1ad71"
+      },
+      {
+        "yol": "airfoils_flap/cr001sm-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 2088,
+        "sha256": "495734b5c4bceada1cf1fa7c91827574303a317cfb114a390afb6c8a6d649d82"
+      },
+      {
+        "yol": "airfoils_flap/dae51-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 2120,
+        "sha256": "1860406cfdeb511b6ba034d62a1997c66fe8f64de4d88feb1f7dbab1578e69c3"
+      },
+      {
+        "yol": "airfoils_flap/e174-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1650,
+        "sha256": "a9be9211acad6a61cc98468c51eca3d7f3c07019bb43bc8799a442492b31d9c7"
+      },
+      {
+        "yol": "airfoils_flap/e212-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1645,
+        "sha256": "8749fa0aa4b559d8ffee73e30fe49f1ae6b1ddfe2f1f14141ada475680f0eb89"
+      },
+      {
+        "yol": "airfoils_flap/e387-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1635,
+        "sha256": "96bdf9475a745c7741f4d2b2c7c9faeef3edcb7492813565c960cf20c08b9595"
+      },
+      {
+        "yol": "airfoils_flap/hq2590sm-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1410,
+        "sha256": "1d2c344d0f787bf4b39d5ab3832f6b57860d31e1389a52b782e4da91b0c6ec91"
+      },
+      {
+        "yol": "airfoils_flap/hq3010-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1998,
+        "sha256": "2ea84a283625cbd3f46b7bec3be94932adc1b00e8c3a444b7c05012d268b4829"
+      },
+      {
+        "yol": "airfoils_flap/mh70-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1819,
+        "sha256": "e77a9e9f975233e57e4c3bbab0ce0cb4b01f5b11a2d842c43e704aba80092aa2"
+      },
+      {
+        "yol": "airfoils_flap/n9-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 884,
+        "sha256": "f649e30de4509b0d9538808d13cd26c2fe94b208ba0b2d2edaafdcf018abfbc3"
+      },
+      {
+        "yol": "airfoils_flap/naca2410-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 965,
+        "sha256": "b4ff58364e8e16648c02e683b2ba43bac78ac15805580f9eb105e193c04ed8d1"
+      },
+      {
+        "yol": "airfoils_flap/naca4412-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 940,
+        "sha256": "3ea633da15b4794c6a36fff1095555176708df55be07f70834e7d5d2fa9a4720"
+      },
+      {
+        "yol": "airfoils_flap/psu94097-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1708,
+        "sha256": "db659926af76920633b90a34774206291232bdbf0460f9fbdd2c3e1f0264b88c"
+      },
+      {
+        "yol": "airfoils_flap/s2046-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1636,
+        "sha256": "93f85565a7a432c9d26984687eaae6e4c4dfb2622259aada01dbcc83aa78cc17"
+      },
+      {
+        "yol": "airfoils_flap/s2091-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1645,
+        "sha256": "9899e4066e468b292e3d4e8f7ef267856cceb54dc4148b308df1c629999e155a"
+      },
+      {
+        "yol": "airfoils_flap/s3010-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1645,
+        "sha256": "ed61a0699008eb9d177b25d7f8c760f8634d01cb3305a9bda6e9d8f6db3489d8"
+      },
+      {
+        "yol": "airfoils_flap/s4062-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1645,
+        "sha256": "fe26e76300f91fd8b4b3d0c41d9ba5e109c6bbe922b8d4c0caad8135a7eb7361"
+      },
+      {
+        "yol": "airfoils_flap/s4110-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1663,
+        "sha256": "be72092825afa22e201ddcc9de8b22a89b8d91527ab90e262283e18f5e075771"
+      },
+      {
+        "yol": "airfoils_flap/s4310-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1663,
+        "sha256": "54e6fddd8216eb08b6ca3a02b8d696c2afa51ab0f5703b50fad72f9f438e8831"
+      },
+      {
+        "yol": "airfoils_flap/s7075-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 2143,
+        "sha256": "4e442be99de08613b8ad6b45921a1956140d60502cc94c11b195235417f0b448"
+      },
+      {
+        "yol": "airfoils_flap/sd6080-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1646,
+        "sha256": "a8fa3c7a8b3b83cf240b1bf8e338bbc1ea3a120d1724f58c038bf4449e5e1e06"
+      },
+      {
+        "yol": "airfoils_flap/sd7032-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1621,
+        "sha256": "68fc3c4e5f40d890f822a27cfbc97c72d7740dbef48ff878293adb1bd4816743"
+      },
+      {
+        "yol": "airfoils_flap/sd7037-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1646,
+        "sha256": "ab3dee7f32f2404c91f3c1f4ec80b5757f28bf7a1cce6edf0fb4d1e7bc4d0b1c"
+      },
+      {
+        "yol": "airfoils_flap/sd7043-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1646,
+        "sha256": "38e3626be1ed2080f9d1ec69fa28c520cf680178d1b0692a69ae8d49e30c92fe"
+      },
+      {
+        "yol": "airfoils_flap/sd8040-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 1645,
+        "sha256": "06df4f31c92bb8b328c52f97a76d29ef6849e0aad55f7e3d08ce30e8a41dadd9"
+      },
+      {
+        "yol": "airfoils_flap/sg6041-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 2139,
+        "sha256": "e41e88d8fa7505e491636f5918a54872782f1e2a9b356d373f868583e5bcbf37"
+      },
+      {
+        "yol": "airfoils_flap/sg6042-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 2139,
+        "sha256": "d2e8e7aba8129d5a7b7ed013e8e5d8b64c04e9b5b43830762fef591865f19060"
+      },
+      {
+        "yol": "airfoils_flap/waspsm-il_flap.dat",
+        "mevcut": true,
+        "boyut_bayt": 2098,
+        "sha256": "7ed8c1138f0313ff7d2c075063bba47c643da74a9f60a51c0d2177f9126a56c3"
+      }
+    ]
+  },
+  "kod": {
+    "git_commit": "9765b9f0100751fac6468cb78f839e41b90ba65a",
+    "dosyalar": [
+      {
+        "yol": "Scripts/Airfoil_Selection.py",
+        "mevcut": true,
+        "boyut_bayt": 8428,
+        "sha256": "bf91f8680c265d2772e88d62e4c39d3311714e0a06949ab49bc1527a2e730d19"
+      },
+      {
+        "yol": "Scripts/aday_pervane.py",
+        "mevcut": true,
+        "boyut_bayt": 7141,
+        "sha256": "2cb9e42ee7a1e942565daf2da279eaead86d3ff39218da9f14d0feae9fd31a8a"
+      },
+      {
+        "yol": "Scripts/aday_siralama.py",
+        "mevcut": true,
+        "boyut_bayt": 53894,
+        "sha256": "ae5039a0aaa32ba69d0dec078703ce2717df47116b8068d2de276d8b8379334c"
+      },
+      {
+        "yol": "Scripts/agirlik_tahmini.py",
+        "mevcut": true,
+        "boyut_bayt": 11296,
+        "sha256": "680bc0000c7900d5604ba7c4d534ed225215b6d2e2b62d2203e0175f5367d720"
+      },
+      {
+        "yol": "Scripts/ana.py",
+        "mevcut": true,
+        "boyut_bayt": 2584,
+        "sha256": "ab7ae30d1634be9c4c8d7a349333058947c7609f57fd050eeb1beaaa870b375e"
+      },
+      {
+        "yol": "Scripts/drag_hesabi.py",
+        "mevcut": true,
+        "boyut_bayt": 19769,
+        "sha256": "2c2e651f38233022f183713c53ae3b15d66720e3408bc717c1fee27608aa05c6"
+      },
+      {
+        "yol": "Scripts/flap_alpha0_kontrol.py",
+        "mevcut": true,
+        "boyut_bayt": 5981,
+        "sha256": "59a116cebc6b852c085b25c89239f1a88d08b1456f4e2ebf16c21e4bd5b00610"
+      },
+      {
+        "yol": "Scripts/govde_agirlik_tahmini.py",
+        "mevcut": true,
+        "boyut_bayt": 14322,
+        "sha256": "f93f89b63dbe521eda73e2e00b854581e0a0f0ba1a736894d92554fa36b316ea"
+      },
+      {
+        "yol": "Scripts/govde_boyutlandirma.py",
+        "mevcut": true,
+        "boyut_bayt": 4025,
+        "sha256": "66edbd45370458e5d22017e780f4adaccdd8eb0dc4f65d3812284ac1b361270d"
+      },
+      {
+        "yol": "Scripts/inis_hesabi_deneme.py",
+        "mevcut": true,
+        "boyut_bayt": 22739,
+        "sha256": "14f399bd2c244effea67328b968157c5aa71a92e644961e4f541b6756cbdaaf3"
+      },
+      {
+        "yol": "Scripts/itki_veritabani.py",
+        "mevcut": true,
+        "boyut_bayt": 12746,
+        "sha256": "2b422603fe60045eb43a0762c14a413bea523cfb91f1866740a544652fc3c6ad"
+      },
+      {
+        "yol": "Scripts/kalkis_hesabi.py",
+        "mevcut": true,
+        "boyut_bayt": 27065,
+        "sha256": "bdc96645b85422af2e096c66610e632bfb8ed8f38f51b142ee27e51edb72f689"
+      },
+      {
+        "yol": "Scripts/kanat_boyutlandirma.py",
+        "mevcut": true,
+        "boyut_bayt": 15399,
+        "sha256": "65b84f33dabd27996ccaf4dcaba053bedbf2603bc1c974969fac6b01a5bf74d3"
+      },
+      {
+        "yol": "Scripts/kanat_sekil_optimizasyonu.py",
+        "mevcut": true,
+        "boyut_bayt": 79402,
+        "sha256": "e369508ffc8546896f20778556505964792f2978666df47d852a15b55289a749"
+      },
+      {
+        "yol": "Scripts/lifting_line_cozucu.py",
+        "mevcut": true,
+        "boyut_bayt": 52889,
+        "sha256": "26b93298fe923dbbbf0b5324ced70ef8a81830d041960ead9ea60527d996d001"
+      },
+      {
+        "yol": "Scripts/llt_csv_okuyucu.py",
+        "mevcut": true,
+        "boyut_bayt": 26902,
+        "sha256": "2a811f01fcb84b882ecebb417a1336978ca681e7d841ac2d33c4b779b4fc20b4"
+      },
+      {
+        "yol": "Scripts/polar_olusturma.py",
+        "mevcut": true,
+        "boyut_bayt": 5071,
+        "sha256": "4a403a14fe8b86d98ebd8b0930ef33f2aa53fa8c88797d565bee791d5fc50006"
+      },
+      {
+        "yol": "Scripts/seyir_deneme.py",
+        "mevcut": true,
+        "boyut_bayt": 73169,
+        "sha256": "e8cc9b4e7cfcea1e77a3a4f70f6297fb464b0fff9e092052dd9cfb76ce433a63"
+      },
+      {
+        "yol": "Scripts/tirmanis_hesabi.py",
+        "mevcut": true,
+        "boyut_bayt": 16879,
+        "sha256": "4d27aa3d204d21524be3109c2a7acea0d3814171eb0abca5ed4fe501d6729410"
+      },
+      {
+        "yol": "Scripts/vlm_entegrasyonu.py",
+        "mevcut": true,
+        "boyut_bayt": 164632,
+        "sha256": "e58ce9522f48dca6d8736a761f81e06db07f6e78b00b6f7d779e5435e4d6e2e2"
+      },
+      {
+        "yol": "Scripts/vlm_kutle_kontrol.py",
+        "mevcut": true,
+        "boyut_bayt": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "yol": "Scripts/vlm_performans_kontrol.py",
+        "mevcut": true,
+        "boyut_bayt": 6971,
+        "sha256": "9cda8c67c66c739b6069c765f081369ecb99411c6e6349d558f30523b646b950"
+      },
+      {
+        "yol": "Scripts/vlm_verim.py",
+        "mevcut": true,
+        "boyut_bayt": 2432,
+        "sha256": "8f0473cdd23fe8c2c5ad5dc5f879817f4cccd8d363fa3429a07e07af7b3fe555"
+      },
+      {
+        "yol": "Scripts/vspaero_cozucu.py",
+        "mevcut": true,
+        "boyut_bayt": 64672,
+        "sha256": "278559063dea568dd4c4bdafb8ae620d4f05bb659e40e2523bc932dbdee2ea39"
+      },
+      {
+        "yol": "Scripts/vspaero_sonuc_kontrol.py",
+        "mevcut": true,
+        "boyut_bayt": 10868,
+        "sha256": "94ea5fd8961a5e8b4480eb002b4c2ad2701f779052cf25a6638ae83761c33fa6"
+      },
+      {
+        "yol": "Scripts/yuk_birakma.py",
+        "mevcut": true,
+        "boyut_bayt": 27107,
+        "sha256": "b2fb609b6908357c8d8c23300897692d3b6f5c7603fa346d885e2749e189f90b"
+      }
+    ]
+  },
+  "ayarlar": {
+    "girdi": null,
+    "faz_kosusu": "/workspaces/ATA_Sizing_Optimization/kosular/kosu_20261204_203754/faz_kosusu.json",
+    "kutle": "/workspaces/ATA_Sizing_Optimization/kosular/kosu_20261204_203754/kanat_kuyruk_govde_kutleli.csv",
+    "itki": "/workspaces/ATA_Sizing_Optimization/Scripts/itki_tablosu.csv",
+    "llt_flapsiz": "/workspaces/ATA_Sizing_Optimization/Scripts/llt_flapsiz_coklu_re.csv",
+    "drag_polar": "/workspaces/ATA_Sizing_Optimization/openvsp_llt_flapsiz_polar_detay.csv",
+    "drag_ozet": "/workspaces/ATA_Sizing_Optimization/openvsp_llt_flapsiz_aday_ozet.csv",
+    "llt_flapli": "/workspaces/ATA_Sizing_Optimization/Scripts/llt_flapli_coklu_re.csv",
+    "drag_polar_flapli": "/workspaces/ATA_Sizing_Optimization/openvsp_llt_flapli_polar_detay.csv",
+    "drag_ozet_flapli": "/workspaces/ATA_Sizing_Optimization/openvsp_llt_flapli_aday_ozet.csv",
+    "cozucu": "auto",
+    "n_span": 24,
+    "n_chord": 4,
+    "siralama_puani": "modul_toplamlari",
+    "kalkis_20m_zorunlu": true,
+    "inis_20m_zorunlu": false,
+    "inis_ek_butce_mah": null,
+    "vspaero_zorunlu": false,
+    "vspaero_kuyruk": true,
+    "vlm_test": 0,
+    "vspaero_govde": false,
+    "kanat_x": null,
+    "kanat_z": "alt_gomulu",
+    "govde_gomme": null,
+    "zcg": null,
+    "flap_baslangic": "merkez",
+    "vspaero_richardson": "evet",
+    "vspaero_e_kaynagi": "iz",
+    "vspaero_veter_tess": null,
+    "govde_l_aviyonik": 0.3,
+    "govde_l_kuyruk": 1.0,
+    "govde_d_min": 0.08,
+    "e_viskoz_carpan": null,
+    "vspaero_uc_sik": null,
+    "vspaero_yontem": "vlm",
+    "vspaero_span_panel": 48,
+    "flap_verimi": 0.53,
+    "egri_yontemi": "otomatik",
+    "analitik_olcekleme": false
+  },
+  "cozuculer": {
+    "re_flapsiz": [
+      "aerosandbox_vlm"
+    ],
+    "re_flapli": [
+      "aerosandbox_vlm"
+    ]
+  },
+  "ortam": {
+    "python": "3.14.2",
+    "numpy": "2.5.4"
+  },
+  "faz_run_id": "53121a3577f347a9a95d61a86ad1584b",
+  "tamamlanma_zamani_utc": "2026-12-04T20:41:05+00:00",
+  "ciktilar": {
+    "drag_ozet_flapli": {
+      "yol": "Scripts/vlm_sonuclari/vlm_flapli_aday_ozet.csv",
+      "mevcut": true,
+      "boyut_bayt": 100047,
+      "sha256": "b82430106bb897aaf225973cfce55962316e36d35ace5ef30939075a6e5e6e55"
+    },
+    "drag_ozet_flapsiz": {
+      "yol": "Scripts/vlm_sonuclari/vlm_flapsiz_aday_ozet.csv",
+      "mevcut": true,
+      "boyut_bayt": 82037,
+      "sha256": "7810c010683499c3b81c625c508f8a415d5fa89345fd0e6621d54482adea95bf"
+    },
+    "drag_polar_flapli": {
+      "yol": "Scripts/vlm_sonuclari/vlm_flapli_polar_detay.csv",
+      "mevcut": true,
+      "boyut_bayt": 5059331,
+      "sha256": "537adc4df50a8826700e28c4f437376162377561685f5f6418db5eedfc5c7735"
+    },
+    "drag_polar_flapsiz": {
+      "yol": "Scripts/vlm_sonuclari/vlm_flapsiz_polar_detay.csv",
+      "mevcut": true,
+      "boyut_bayt": 4154691,
+      "sha256": "6ff8cb85d890af00a1ce3446d8a56cab3ec9e598c475e751c3c47f1979ac1c01"
+    },
+    "faz_kosusu": {
+      "yol": "Scripts/vlm_sonuclari/faz_kosusu.json",
+      "mevcut": true,
+      "boyut_bayt": 4318,
+      "sha256": "b58aca7703d21998f2d6f2352547ea8f54aed03d36dc6d9f06668fdaf2b07b2d"
+    },
+    "llt_flapli": {
+      "yol": "Scripts/vlm_sonuclari/vlm_flapli_coklu_re.csv",
+      "mevcut": true,
+      "boyut_bayt": 67397195,
+      "sha256": "889dd5a6230c298205685df179323cc21f384ec79caa63a1dcc68b06f1d5a5eb"
+    },
+    "llt_flapsiz": {
+      "yol": "Scripts/vlm_sonuclari/vlm_flapsiz_coklu_re.csv",
+      "mevcut": true,
+      "boyut_bayt": 69119346,
+      "sha256": "9e675fa48d065c23ba62eaa6b89d6aaf89d2baa543d192d6e1bee914e6b16364"
+    },
+    "nihai_siralama": {
+      "yol": "Scripts/vlm_nihai_ucak_siralamasi.csv",
+      "mevcut": true,
+      "boyut_bayt": 240585,
+      "sha256": "33ab59fa9e44bb1a8d50a722456f755896cafc1c388339f1f6bca1145a4db964"
+    },
+    "vlm_inis_sonuclari": {
+      "yol": "Scripts/vlm_sonuclari/vlm_inis_sonuclari.csv",
+      "mevcut": true,
+      "boyut_bayt": 220832,
+      "sha256": "c1b0fb8a9d1d386db50b50d4ccf4bc14b97ecaea4e405573b7095a0a022a12f1"
+    },
+    "vlm_kalkis_sonuclari": {
+      "yol": "Scripts/vlm_sonuclari/vlm_kalkis_sonuclari.csv",
+      "mevcut": true,
+      "boyut_bayt": 337819,
+      "sha256": "1d2a601ae10f7006507d6ace163b2cef30d1eab9a6c65a6b4ae763dcf0f24aa9"
+    },
+    "vlm_kutle_500_aday": {
+      "yol": "Scripts/vlm_sonuclari/vlm_kutle_500_aday.csv",
+      "mevcut": true,
+      "boyut_bayt": 273621,
+      "sha256": "feefd66a4597c0493bc58c605c9218e8c8e1a193e69a9f4567e19375f9c1f8fb"
+    },
+    "vlm_seyir_optimizasyon_sonuclari": {
+      "yol": "Scripts/vlm_sonuclari/vlm_seyir_optimizasyon_sonuclari.csv",
+      "mevcut": true,
+      "boyut_bayt": 464180,
+      "sha256": "50d63d8306b2405fa802b37a6afccaca8eb697b5e916c1fec50816b61ef26c14"
+    },
+    "vlm_tirmanis_sonuclari": {
+      "yol": "Scripts/vlm_sonuclari/vlm_tirmanis_sonuclari.csv",
+      "mevcut": true,
+      "boyut_bayt": 278134,
+      "sha256": "cee3a7f91bbfc925a401a3e745e5abed3469e5fe948e73e70e0111b89c26b326"
+    },
+    "vlm_yuk_birakma_sonuclari": {
+      "yol": "Scripts/vlm_sonuclari/vlm_yuk_birakma_sonuclari.csv",
+      "mevcut": true,
+      "boyut_bayt": 263682,
+      "sha256": "bf36e9a054aeed38cc557b006f96d2c1c124871b24d7d7c2189b15313c13ca97"
+    }
+  }
+}

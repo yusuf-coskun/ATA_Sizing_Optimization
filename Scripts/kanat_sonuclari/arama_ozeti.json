@@ -1,0 +1,605 @@
+{
+  "method": "regular_grid_then_diverse_multistart",
+  "total_budget": 100,
+  "grid_shape": [
+    37
+  ],
+  "grid_planned": 37,
+  "grid_completed": 37,
+  "fine_grid_reserve": 6,
+  "local_runs": [
+    {
+      "start": [
+        0.38416666666666666
+      ],
+      "budget": 11,
+      "success": false,
+      "message": "Bu baslangicin aday butcesi doldu; diger baslangiclara geciliyor.",
+      "new_evaluations": 11,
+      "iterations": 5
+    },
+    {
+      "start": [
+        0.4288888888888889
+      ],
+      "budget": 11,
+      "success": false,
+      "message": "Positive directional derivative for linesearch",
+      "new_evaluations": 2,
+      "iterations": 2
+    },
+    {
+      "start": [
+        0.2627777777777778
+      ],
+      "budget": 14,
+      "success": false,
+      "message": "Positive directional derivative for linesearch",
+      "new_evaluations": 1,
+      "iterations": 3
+    },
+    {
+      "start": [
+        0.3202777777777778
+      ],
+      "budget": 21,
+      "success": false,
+      "message": "Positive directional derivative for linesearch",
+      "new_evaluations": 1,
+      "iterations": 2
+    },
+    {
+      "start": [
+        0.4736111111111111
+      ],
+      "budget": 42,
+      "success": false,
+      "message": "Positive directional derivative for linesearch",
+      "new_evaluations": 11,
+      "iterations": 8
+    }
+  ],
+  "search_completed": true,
+  "global_optimum_proven": false,
+  "search_evaluations": 63,
+  "failed_evaluations": 0,
+  "finalists": [
+    [
+      0.38416666666666666
+    ],
+    [
+      0.4225
+    ],
+    [
+      0.2627777777777778
+    ]
+  ],
+  "final_validation": [
+    {
+      "x": [
+        0.38416666666666666
+      ],
+      "CD": 0.01971570183243278,
+      "e_span": 0.9944960840999089,
+      "model_feasible": false,
+      "mesh_check_passed": true,
+      "mesh_change": {
+        "span": {
+          "CDi_relative": 0.0020764630561354476,
+          "CDp_relative": 0.0007805006938523112,
+          "CD_total_relative": 0.0016570642167893696,
+          "e_span_absolute": 0.0010634868757242177,
+          "CLmax_absolute": 0.02540264406042625,
+          "constraint_absolute": [
+            0.000523264852471339,
+            0.0004194064273062015,
+            0.02540264406042625,
+            0.001836327025062312,
+            0.0008902126837630198,
+            0.0006546831227664494,
+            1.9538701263730612e-05,
+            0.01369516759060252
+          ],
+          "constraints_stable": true
+        },
+        "chord": {
+          "CDi_relative": 0.00018121590386752372,
+          "CDp_relative": 5.181146218011932e-05,
+          "CD_total_relative": 0.00013934175417554238,
+          "e_span_absolute": 0.00028892113071909975,
+          "CLmax_absolute": 0.0,
+          "constraint_absolute": [
+            0.0,
+            0.0,
+            0.0,
+            8.016544565125905e-05,
+            0.0009675162145409144,
+            0.00015463005818877953,
+            4.872794459185453e-06,
+            0.0
+          ],
+          "constraints_stable": true
+        },
+        "constraint_tolerances": [
+          0.02,
+          0.02,
+          0.03,
+          0.03,
+          0.002,
+          0.01,
+          0.01,
+          0.03
+        ]
+      },
+      "robustness": {
+        "passed": false,
+        "speed_fraction": 0.05,
+        "alpha_step_deg": 1.0,
+        "minimum_peak_headroom_deg": 2.0,
+        "method": "speed: retrim VLM + polar; angle: local polar probe",
+        "cases": [
+          {
+            "speed_m_s": 19.0,
+            "speed_factor": 0.95,
+            "trim_alpha_deg": 3.6429007213578366,
+            "CD_total": 0.0230612250675981,
+            "converged": true,
+            "polar_residual": 0.00330343128682814,
+            "outside_re_count": 0,
+            "probes": [
+              {
+                "delta_alpha_deg": -1.0,
+                "minimum_peak_headroom_deg": 10.058613289339807,
+                "minimum_cl_reserve": 0.62000021944446,
+                "sectional_CL_estimate": 0.5359284136669484,
+                "sectional_CDp_estimate": 0.006524419529650202,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 0.0,
+                "minimum_peak_headroom_deg": 9.058613289339807,
+                "minimum_cl_reserve": 0.516001479784105,
+                "sectional_CL_estimate": 0.6379556987631478,
+                "sectional_CDp_estimate": 0.006702337231320526,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 1.0,
+                "minimum_peak_headroom_deg": 8.058613289339807,
+                "minimum_cl_reserve": 0.41563492331854435,
+                "sectional_CL_estimate": 0.7419676330893661,
+                "sectional_CDp_estimate": 0.007123875254199471,
+                "outside_polar": true
+              }
+            ],
+            "passed": false
+          },
+          {
+            "speed_m_s": 20.0,
+            "speed_factor": 1.0,
+            "trim_alpha_deg": 2.867817003647738,
+            "CD_total": 0.01971570183243278,
+            "converged": true,
+            "polar_residual": 0.003743636310297449,
+            "outside_re_count": 0,
+            "probes": [
+              {
+                "delta_alpha_deg": -1.0,
+                "minimum_peak_headroom_deg": 10.669484573525274,
+                "minimum_cl_reserve": 0.6684298020595346,
+                "sectional_CL_estimate": 0.4910596485068545,
+                "sectional_CDp_estimate": 0.006694415117952733,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 0.0,
+                "minimum_peak_headroom_deg": 9.669484573525274,
+                "minimum_cl_reserve": 0.5864085769091331,
+                "sectional_CL_estimate": 0.5758464401835933,
+                "sectional_CDp_estimate": 0.006379829309167516,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 1.0,
+                "minimum_peak_headroom_deg": 8.669484573525274,
+                "minimum_cl_reserve": 0.4841782273331623,
+                "sectional_CL_estimate": 0.6819224125231389,
+                "sectional_CDp_estimate": 0.0066847154693272254,
+                "outside_polar": true
+              }
+            ],
+            "passed": false
+          },
+          {
+            "speed_m_s": 21.0,
+            "speed_factor": 1.05,
+            "trim_alpha_deg": 2.0477139466242162,
+            "CD_total": 0.01720504053859288,
+            "converged": true,
+            "polar_residual": 0.003939482842865938,
+            "outside_re_count": 0,
+            "probes": [
+              {
+                "delta_alpha_deg": -1.0,
+                "minimum_peak_headroom_deg": 10.9688935103872,
+                "minimum_cl_reserve": 0.6679465421625115,
+                "sectional_CL_estimate": 0.442943432594938,
+                "sectional_CDp_estimate": 0.007446223070052864,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 0.0,
+                "minimum_peak_headroom_deg": 9.9688935103872,
+                "minimum_cl_reserve": 0.6574834843592171,
+                "sectional_CL_estimate": 0.52253624489729,
+                "sectional_CDp_estimate": 0.006178102193653542,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 1.0,
+                "minimum_peak_headroom_deg": 8.9688935103872,
+                "minimum_cl_reserve": 0.5534464569049272,
+                "sectional_CL_estimate": 0.6155490058280224,
+                "sectional_CDp_estimate": 0.0063219790324313945,
+                "outside_polar": true
+              }
+            ],
+            "passed": false
+          }
+        ]
+      },
+      "accepted": false
+    },
+    {
+      "x": [
+        0.4225
+      ],
+      "CD": 0.019937724948491165,
+      "e_span": 0.9938162053338315,
+      "model_feasible": true,
+      "mesh_check_passed": false,
+      "mesh_change": {
+        "span": {
+          "CDi_relative": 0.0017661671574366578,
+          "CDp_relative": 0.00029811875226838744,
+          "CD_total_relative": 0.001298921291062952,
+          "e_span_absolute": 0.0009399905254497964,
+          "CLmax_absolute": 0.03207109747919823,
+          "constraint_absolute": [
+            0.0005640887456143107,
+            0.0003855162728902961,
+            0.03207109747919823,
+            0.0015001958644313973,
+            9.349220961282767e-05,
+            0.0005207454074893647,
+            3.309846762380303e-05,
+            0.00665944956613429
+          ],
+          "constraints_stable": false
+        },
+        "chord": {
+          "CDi_relative": 5.782040423909578e-05,
+          "CDp_relative": 1.966956836130715e-05,
+          "CD_total_relative": 3.315583464077198e-05,
+          "e_span_absolute": 0.00027851481746044016,
+          "CLmax_absolute": 0.0,
+          "constraint_absolute": [
+            0.0,
+            0.0,
+            0.0,
+            0.0002470042909048509,
+            0.0002732027384955149,
+            2.6770063455503618e-05,
+            2.8916936037973184e-06,
+            0.0
+          ],
+          "constraints_stable": true
+        },
+        "constraint_tolerances": [
+          0.02,
+          0.02,
+          0.03,
+          0.03,
+          0.002,
+          0.01,
+          0.01,
+          0.03
+        ]
+      },
+      "robustness": {
+        "passed": false,
+        "speed_fraction": 0.05,
+        "alpha_step_deg": 1.0,
+        "minimum_peak_headroom_deg": 2.0,
+        "method": "speed: retrim VLM + polar; angle: local polar probe",
+        "cases": [
+          {
+            "speed_m_s": 19.0,
+            "speed_factor": 0.95,
+            "trim_alpha_deg": 3.682795373585348,
+            "CD_total": 0.02335363957433437,
+            "converged": true,
+            "polar_residual": 0.003622757210167943,
+            "outside_re_count": 0,
+            "probes": [
+              {
+                "delta_alpha_deg": -1.0,
+                "minimum_peak_headroom_deg": 10.161213726291804,
+                "minimum_cl_reserve": 0.6168365985203649,
+                "sectional_CL_estimate": 0.5372349144949488,
+                "sectional_CDp_estimate": 0.006493528293305688,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 0.0,
+                "minimum_peak_headroom_deg": 9.161213726291804,
+                "minimum_cl_reserve": 0.5129798960347813,
+                "sectional_CL_estimate": 0.6379488438849085,
+                "sectional_CDp_estimate": 0.006672266712427481,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 1.0,
+                "minimum_peak_headroom_deg": 8.161213726291805,
+                "minimum_cl_reserve": 0.41272771348460013,
+                "sectional_CL_estimate": 0.7418703637624112,
+                "sectional_CDp_estimate": 0.00709752639104696,
+                "outside_polar": true
+              }
+            ],
+            "passed": false
+          },
+          {
+            "speed_m_s": 20.0,
+            "speed_factor": 1.0,
+            "trim_alpha_deg": 2.895710344910782,
+            "CD_total": 0.019937724948491165,
+            "converged": true,
+            "polar_residual": 0.0034908307576536346,
+            "outside_re_count": 0,
+            "probes": [
+              {
+                "delta_alpha_deg": -1.0,
+                "minimum_peak_headroom_deg": 10.720857397448267,
+                "minimum_cl_reserve": 0.6663954826222032,
+                "sectional_CL_estimate": 0.4910568593114719,
+                "sectional_CDp_estimate": 0.006671091018941651,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 0.0,
+                "minimum_peak_headroom_deg": 9.720857397448267,
+                "minimum_cl_reserve": 0.584335750613206,
+                "sectional_CL_estimate": 0.5757299276671471,
+                "sectional_CDp_estimate": 0.006346052116459358,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 1.0,
+                "minimum_peak_headroom_deg": 8.720857397448267,
+                "minimum_cl_reserve": 0.48215431889209937,
+                "sectional_CL_estimate": 0.680990402288331,
+                "sectional_CDp_estimate": 0.006657619055400832,
+                "outside_polar": true
+              }
+            ],
+            "passed": false
+          },
+          {
+            "speed_m_s": 21.0,
+            "speed_factor": 1.05,
+            "trim_alpha_deg": 2.0583899177554574,
+            "CD_total": 0.01741859049572355,
+            "converged": true,
+            "polar_residual": 0.0039962375371265235,
+            "outside_re_count": 0,
+            "probes": [
+              {
+                "delta_alpha_deg": -1.0,
+                "minimum_peak_headroom_deg": 11.014159965931565,
+                "minimum_cl_reserve": 0.6680138724534916,
+                "sectional_CL_estimate": 0.44155288443887697,
+                "sectional_CDp_estimate": 0.007444657937188618,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 0.0,
+                "minimum_peak_headroom_deg": 10.014159965931565,
+                "minimum_cl_reserve": 0.656641633780774,
+                "sectional_CL_estimate": 0.522409846443449,
+                "sectional_CDp_estimate": 0.006159226068963676,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 1.0,
+                "minimum_peak_headroom_deg": 9.014159965931565,
+                "minimum_cl_reserve": 0.552637231994922,
+                "sectional_CL_estimate": 0.6156951023379534,
+                "sectional_CDp_estimate": 0.006291132345764992,
+                "outside_polar": true
+              }
+            ],
+            "passed": false
+          }
+        ]
+      },
+      "accepted": false
+    },
+    {
+      "x": [
+        0.2627777777777778
+      ],
+      "CD": 0.01901979815324971,
+      "e_span": 0.9958517095353981,
+      "model_feasible": false,
+      "mesh_check_passed": false,
+      "mesh_change": {
+        "span": {
+          "CDi_relative": 0.002370393107356167,
+          "CDp_relative": 0.00046472482971716115,
+          "CD_total_relative": 0.001720587692589021,
+          "e_span_absolute": 0.0012211998052361617,
+          "CLmax_absolute": 0.07238783192548404,
+          "constraint_absolute": [
+            0.00034809564031912377,
+            0.0004882906075089899,
+            0.07238783192548404,
+            0.0018319984184832494,
+            0.000147095228935884,
+            0.0005945980506006747,
+            2.9999900798560047e-05,
+            0.03167182145325209
+          ],
+          "constraints_stable": false
+        },
+        "chord": {
+          "CDi_relative": 0.0002664383647925746,
+          "CDp_relative": 9.640641196322773e-05,
+          "CD_total_relative": 0.00020846641737435186,
+          "e_span_absolute": 0.0002743829771321149,
+          "CLmax_absolute": 0.0,
+          "constraint_absolute": [
+            0.0,
+            0.0,
+            0.0,
+            4.91175514724107e-05,
+            0.0001104305594988586,
+            2.119820521864421e-05,
+            2.6968145080859263e-06,
+            0.0
+          ],
+          "constraints_stable": true
+        },
+        "constraint_tolerances": [
+          0.02,
+          0.02,
+          0.03,
+          0.03,
+          0.002,
+          0.01,
+          0.01,
+          0.03
+        ]
+      },
+      "robustness": {
+        "passed": false,
+        "speed_fraction": 0.05,
+        "alpha_step_deg": 1.0,
+        "minimum_peak_headroom_deg": 2.0,
+        "method": "speed: retrim VLM + polar; angle: local polar probe",
+        "cases": [
+          {
+            "speed_m_s": 19.0,
+            "speed_factor": 0.95,
+            "trim_alpha_deg": 3.5254608662811395,
+            "CD_total": 0.022175043350235738,
+            "converged": true,
+            "polar_residual": 0.0032199323594840623,
+            "outside_re_count": 0,
+            "probes": [
+              {
+                "delta_alpha_deg": -1.0,
+                "minimum_peak_headroom_deg": 9.925475935265826,
+                "minimum_cl_reserve": 0.6297261793606693,
+                "sectional_CL_estimate": 0.5326319068681715,
+                "sectional_CDp_estimate": 0.006631229542741945,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 0.0,
+                "minimum_peak_headroom_deg": 8.925475935265826,
+                "minimum_cl_reserve": 0.5252857878266212,
+                "sectional_CL_estimate": 0.6379669863211146,
+                "sectional_CDp_estimate": 0.006801983380894707,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 1.0,
+                "minimum_peak_headroom_deg": 7.925475935265826,
+                "minimum_cl_reserve": 0.42457259536945213,
+                "sectional_CL_estimate": 0.7422952993396281,
+                "sectional_CDp_estimate": 0.00721045448509199,
+                "outside_polar": true
+              }
+            ],
+            "passed": false
+          },
+          {
+            "speed_m_s": 20.0,
+            "speed_factor": 1.0,
+            "trim_alpha_deg": 2.765568860539694,
+            "CD_total": 0.01901979815324971,
+            "converged": true,
+            "polar_residual": 0.003442193197476101,
+            "outside_re_count": 0,
+            "probes": [
+              {
+                "delta_alpha_deg": -1.0,
+                "minimum_peak_headroom_deg": 10.54202273169847,
+                "minimum_cl_reserve": 0.666666015552458,
+                "sectional_CL_estimate": 0.490406989321655,
+                "sectional_CDp_estimate": 0.006785072971052931,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 0.0,
+                "minimum_peak_headroom_deg": 9.54202273169847,
+                "minimum_cl_reserve": 0.5945409052168907,
+                "sectional_CL_estimate": 0.5758626871977498,
+                "sectional_CDp_estimate": 0.006484750190166769,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 1.0,
+                "minimum_peak_headroom_deg": 8.54202273169847,
+                "minimum_cl_reserve": 0.4920805432907036,
+                "sectional_CL_estimate": 0.6822748008077346,
+                "sectional_CDp_estimate": 0.006774682476705365,
+                "outside_polar": true
+              }
+            ],
+            "passed": false
+          },
+          {
+            "speed_m_s": 21.0,
+            "speed_factor": 1.05,
+            "trim_alpha_deg": 2.0078538525525227,
+            "CD_total": 0.01658737686099586,
+            "converged": true,
+            "polar_residual": 0.0034127345004394682,
+            "outside_re_count": 0,
+            "probes": [
+              {
+                "delta_alpha_deg": -1.0,
+                "minimum_peak_headroom_deg": 10.928959573035806,
+                "minimum_cl_reserve": 0.6683131193775538,
+                "sectional_CL_estimate": 0.4465679361517802,
+                "sectional_CDp_estimate": 0.00747506619630025,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 0.0,
+                "minimum_peak_headroom_deg": 9.928959573035806,
+                "minimum_cl_reserve": 0.6614895875484895,
+                "sectional_CL_estimate": 0.5224452618732304,
+                "sectional_CDp_estimate": 0.006256219016683691,
+                "outside_polar": true
+              },
+              {
+                "delta_alpha_deg": 1.0,
+                "minimum_peak_headroom_deg": 8.928959573035806,
+                "minimum_cl_reserve": 0.5572945450647759,
+                "sectional_CL_estimate": 0.6177978859830406,
+                "sectional_CDp_estimate": 0.006423494373571086,
+                "outside_polar": true
+              }
+            ],
+            "passed": false
+          }
+        ]
+      },
+      "accepted": false
+    }
+  ],
+  "total_evaluations": 69
+}

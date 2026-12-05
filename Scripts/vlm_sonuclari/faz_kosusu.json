@@ -1,0 +1,96 @@
+{
+  "surum": 2,
+  "run_id": "53121a3577f347a9a95d61a86ad1584b",
+  "kod": {
+    "aday_siralama.py": "ae5039a0aaa32ba69d0dec078703ce2717df47116b8068d2de276d8b8379334c",
+    "aday_pervane.py": "2cb9e42ee7a1e942565daf2da279eaead86d3ff39218da9f14d0feae9fd31a8a",
+    "llt_csv_okuyucu.py": "2a811f01fcb84b882ecebb417a1336978ca681e7d841ac2d33c4b779b4fc20b4",
+    "kalkis_hesabi.py": "bdc96645b85422af2e096c66610e632bfb8ed8f38f51b142ee27e51edb72f689",
+    "tirmanis_hesabi.py": "4d27aa3d204d21524be3109c2a7acea0d3814171eb0abca5ed4fe501d6729410",
+    "seyir_deneme.py": "e8cc9b4e7cfcea1e77a3a4f70f6297fb464b0fff9e092052dd9cfb76ce433a63",
+    "yuk_birakma.py": "b2fb609b6908357c8d8c23300897692d3b6f5c7603fa346d885e2749e189f90b",
+    "inis_hesabi_deneme.py": "14f399bd2c244effea67328b968157c5aa71a92e644961e4f541b6756cbdaaf3",
+    "drag_hesabi.py": "2c2e651f38233022f183713c53ae3b15d66720e3408bc717c1fee27608aa05c6",
+    "lifting_line_cozucu.py": "26b93298fe923dbbbf0b5324ced70ef8a81830d041960ead9ea60527d996d001",
+    "vlm_entegrasyonu.py": "e58ce9522f48dca6d8736a761f81e06db07f6e78b00b6f7d779e5435e4d6e2e2",
+    "vspaero_cozucu.py": "278559063dea568dd4c4bdafb8ae620d4f05bb659e40e2523bc932dbdee2ea39",
+    "vlm_verim.py": "8f0473cdd23fe8c2c5ad5dc5f879817f4cccd8d363fa3429a07e07af7b3fe555"
+  },
+  "kod_sha256": "412886dac1592acff794715f5153c4f19968413e689cd1217fbf99563f88162a",
+  "girdiler": {
+    "kutle": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/Scripts/vlm_sonuclari/vlm_faz_stjoxabl/vlm_kutle_500_aday.csv",
+      "sha256": "feefd66a4597c0493bc58c605c9218e8c8e1a193e69a9f4567e19375f9c1f8fb"
+    },
+    "itki": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/Scripts/itki_tablosu.csv",
+      "sha256": "5b481b6a3adbb9f7456a644f25aae0586c9fe6c744ff1d0a10c3652d9cbff197"
+    },
+    "llt_flapli": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/Scripts/vlm_sonuclari/vlm_flapli_coklu_re.csv",
+      "sha256": "889dd5a6230c298205685df179323cc21f384ec79caa63a1dcc68b06f1d5a5eb"
+    },
+    "llt_flapsiz": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/Scripts/vlm_sonuclari/vlm_flapsiz_coklu_re.csv",
+      "sha256": "9e675fa48d065c23ba62eaa6b89d6aaf89d2baa543d192d6e1bee914e6b16364"
+    },
+    "drag_flapli": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/Scripts/vlm_sonuclari/vlm_flapli_aday_ozet.csv",
+      "sha256": "b82430106bb897aaf225973cfce55962316e36d35ace5ef30939075a6e5e6e55"
+    },
+    "drag_flapsiz": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/Scripts/vlm_sonuclari/vlm_flapsiz_aday_ozet.csv",
+      "sha256": "7810c010683499c3b81c625c508f8a415d5fa89345fd0e6621d54482adea95bf"
+    },
+    "seyir_drag": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/Scripts/vlm_sonuclari/vlm_flapsiz_polar_detay.csv",
+      "sha256": "6ff8cb85d890af00a1ce3446d8a56cab3ec9e598c475e751c3c47f1979ac1c01"
+    }
+  },
+  "girdiler_sha256": "1a13803723c423189c986c5c44aff2a39f8ea3accf839e0d8b0497441e888537",
+  "ayarlar": {
+    "model": "vlm",
+    "fazlar": {
+      "kalkis": {},
+      "seyir": {
+        "strict_re": false
+      }
+    },
+    "siralama": {
+      "ilk_n": 168,
+      "siralama_puani": "modul_toplamlari",
+      "vlm_tekil_geometri": false,
+      "sadece_uygun": false,
+      "kalkis_20m_zorunlu": true,
+      "inis_20m_zorunlu": false,
+      "inis_ek_butce_mah": null
+    }
+  },
+  "ayarlar_sha256": "151128380d9f40bc34ccd219ffb6ca21102b444c16d789edb0f55c91477c8842",
+  "dosyalar": {
+    "kutle": {
+      "ad": "vlm_kutle_500_aday.csv",
+      "sha256": "feefd66a4597c0493bc58c605c9218e8c8e1a193e69a9f4567e19375f9c1f8fb"
+    },
+    "kalkis": {
+      "ad": "vlm_kalkis_sonuclari.csv",
+      "sha256": "1d2a601ae10f7006507d6ace163b2cef30d1eab9a6c65a6b4ae763dcf0f24aa9"
+    },
+    "tirmanis": {
+      "ad": "vlm_tirmanis_sonuclari.csv",
+      "sha256": "cee3a7f91bbfc925a401a3e745e5abed3469e5fe948e73e70e0111b89c26b326"
+    },
+    "seyir": {
+      "ad": "vlm_seyir_optimizasyon_sonuclari.csv",
+      "sha256": "50d63d8306b2405fa802b37a6afccaca8eb697b5e916c1fec50816b61ef26c14"
+    },
+    "yuk_birakma": {
+      "ad": "vlm_yuk_birakma_sonuclari.csv",
+      "sha256": "bf36e9a054aeed38cc557b006f96d2c1c124871b24d7d7c2189b15313c13ca97"
+    },
+    "inis": {
+      "ad": "vlm_inis_sonuclari.csv",
+      "sha256": "c1b0fb8a9d1d386db50b50d4ccf4bc14b97ecaea4e405573b7095a0a022a12f1"
+    }
+  }
+}

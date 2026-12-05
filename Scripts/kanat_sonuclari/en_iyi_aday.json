@@ -1,0 +1,327 @@
+{
+  "title": "En iyi tamamlanan aday",
+  "created_at": "2026-12-04T20:44:39.214214+00:00",
+  "status": "DOGRULANMAMIS ADAY — POLAR KAPSAMI EKSIK, KOSULLU TAHMIN — SEYIR DUYARLILIK KONTROLU GECMEDI",
+  "completed_candidates": 69,
+  "selected_candidate_number": 67,
+  "selection_rule": "Once model kisitlarini saglayanlar arasinda en dusuk CD; yoksa en az toplam kisit ihlali, sonra CD.",
+  "grid_note": "Finalistler ince agda karsilastirildi. Global optimum garantisi yoktur.",
+  "mesh_check_passed": false,
+  "config": {
+    "S": 0.6666666666666666,
+    "c_root": 0.3333333333333333,
+    "airfoil_dat": "/workspaces/ATA_Sizing_Optimization/airfoils/cr001sm-il.dat",
+    "profile": "cr001sm-il",
+    "box": 1.5,
+    "mass": 9.200745405604213,
+    "cruise_speed": 20.0,
+    "takeoff_speed": 14.04404015374946,
+    "speed_margin": 1.1,
+    "liftoff_angle": 8.0,
+    "rho": 1.175,
+    "mu": 1.789e-05,
+    "candidate_rank": 1,
+    "flap_usage": 0.95,
+    "chordwise": 8,
+    "min_clean_re": 50000.0
+  },
+  "polar_files": [
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re50000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re100000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re150000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re200000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re250000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re300000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re350000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re400000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re450000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re500000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re550000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re600000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re50000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re100000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re150000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re200000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re250000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re300000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re350000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re400000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re450000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re500000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re550000.pol",
+    "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re600000.pol"
+  ],
+  "input_provenance": {
+    "run_id": "53121a3577f347a9a95d61a86ad1584b",
+    "vlm_calisma_id": "0b7003cfd7a146f69f40c74eb39bad97",
+    "vlm_manifest": "/workspaces/ATA_Sizing_Optimization/Scripts/vlm_nihai_ucak_siralamasi.csv.manifest.json",
+    "vlm_manifest_sha256": "b6f1b31595fda20574891a9c4ac3e66a2c0176178e175cd9509543968649b21e",
+    "phase_manifest": "/workspaces/ATA_Sizing_Optimization/Scripts/vlm_sonuclari/faz_kosusu.json",
+    "candidates_csv": "/workspaces/ATA_Sizing_Optimization/Scripts/vlm_nihai_ucak_siralamasi.csv",
+    "candidates_sha256": "33ab59fa9e44bb1a8d50a722456f755896cafc1c388339f1f6bca1145a4db964",
+    "ranking_settings_sha256": "33b840e711da89a0008da7e9a2617c97158d5714a1c2cf19378699be1bacba64",
+    "vlm_rank": 1,
+    "configuration_id": "A_3df6fb430556b5c674b8__17x10E",
+    "propeller": "17x10E",
+    "airfoil_dat": {
+      "path": "/workspaces/ATA_Sizing_Optimization/airfoils/cr001sm-il.dat",
+      "sha256": "766f653102d98a54a3bb53996294bb977d95d8a969a066ff4639ea391c040891"
+    },
+    "polar_files": {
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re50000.pol": "9dcbd04d759bc8e4dc42e6fac9f135774cb9fa23ceb08ab9455544d62fff111f",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re100000.pol": "45d35e6aebe311fa9d8e78e7ae145f843bb3fb2e9870a6bc6aa60042ed17d34b",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re150000.pol": "4aa1358f6a1404d19eb28ca448577dfe326e73d5b6fa6f32ab6757e7f230e9e0",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re200000.pol": "aa66a16b5c97d9cef9ebb6d10181e4bc6289e3658a72cb6eb5b3aa2e68593f5a",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re250000.pol": "399a4ab05caf0e7e755b087d000acdd5ff8130659f307f79b2e55d136aa130dc",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re300000.pol": "171f8f81daedccd96ba13059cc593f263f7168ec1cde6b2d16aa1d786b892501",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re350000.pol": "b7bb826c94e66ab65d8cf9a922cc5314fe35aa5c15c31d861e8a970c32bd8463",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re400000.pol": "fbf84e34050c36f70e66ee01f3b54b3ab1cb0c42996fb8451998e9da394f68c4",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re450000.pol": "d5d4451f36c3ddacfa97dc0c4c27d958fbb5283e418bb30095995387fd5b1672",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re500000.pol": "bbf9a13b2223778fbf1660e61c7c0002e74e9f620453c2c811d6121faacf1fe7",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re550000.pol": "c145287b1c9b8b2629b2a369435568959a96cf21978b17191cae429397c083e4",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re600000.pol": "f386f3a44bfd5bb54eda2cc7189db800e51dbfce057fb314451a6d09bef0d2da",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re50000.pol": "6c5019a56114ab589384540d79fe627241c9165a1e99cd2c802f674310922048",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re100000.pol": "1b8fccf87add1c47ccbdb66e8545834312db3cabc44f8964c4e7a00de145967d",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re150000.pol": "39bbb55a0ccbd0b6719eed258caed754bc4a41394e3282d7518831ec20e95a08",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re200000.pol": "9ce4145a724d5a4162da87499c49c5c18f1fa6ea704973f0d49152b5d5283545",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re250000.pol": "8fdae65adee79ae19c4b153b122102c4d90356065119b60ef5ae0a0450095365",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re300000.pol": "2950ff8be15c2574fc0141b76d5676cd33ace3b85d775248b332bd1567f28b21",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re350000.pol": "c784af380919359075861bc10193c26b800b523aabc7f55ad94b779c38ebd5ef",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re400000.pol": "a1255922024e09579a65ca57ed4f67bf7f146a77ac5096abd615638309fb5fce",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re450000.pol": "a795d8e9cbe4e0c45b0cc4e0077a1625abc005396d72a5bf16d8f1af3865b9ac",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re500000.pol": "8c90673f4837c23ea033de11d5e508cb9c384678bec77ce8241cf599a7bae65e",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re550000.pol": "35e1706c63bbcf68e0f5459d6cc94cab2063f6edc4fe5e4227b5dd75832107ae",
+      "/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re600000.pol": "a7cd47891249c4b3a4cce3262d22bce6381c3cb40090c532ddfd1f67cd01461b"
+    }
+  },
+  "rect_fraction": 0.4225,
+  "geometry": {
+    "span_m": 2.281963778745196,
+    "semi_span_m": 1.140981889372598,
+    "rectangular_half_m": 0.48206484825992263,
+    "rectangular_full_m": 0.9641296965198453,
+    "elliptical_tip_each_m": 0.6589170411126755
+  },
+  "area_m2": 0.6666666666666666,
+  "root_chord_m": 0.3333333333333333,
+  "tip_chord_m": 0.059627019443943975,
+  "tip_re_min_speed": 50000.0,
+  "aspect_ratio": 7.811038031257581,
+  "cruise": {
+    "alpha_deg": 2.895710344910782,
+    "CL": 0.5757299276671471,
+    "CL_target": 0.575926531480012,
+    "CD_total": 0.019937724948491165,
+    "CDi": 0.013591672832031807,
+    "CDp": 0.006346052116459357,
+    "e_span": 0.9938162053338315,
+    "e_nearfield_diagnostic": 1.0012348543418699,
+    "lift_drag": 28.876410380549306,
+    "lift_N": 90.19768866785304,
+    "drag_N": 3.1235769085969487
+  },
+  "takeoff": {
+    "CL_at_liftoff_available": 1.355473568554124,
+    "CL_at_liftoff_required": 1.1680002942009151,
+    "flap_half_span_m": 0.45796160584692647,
+    "critical_region": "FLAP DISI",
+    "CLmax_clean": 1.3629215465007127,
+    "CLmax_flapped": 1.4206430159153298,
+    "CLmax_required": 1.4132803559831078,
+    "alpha_stall_deg": 9.341586122538825,
+    "critical_y_m": 0.4618504636223455
+  },
+  "validation": {
+    "model_feasible": true,
+    "has_outside_polar": true,
+    "robustness": {
+      "passed": false,
+      "speed_fraction": 0.05,
+      "alpha_step_deg": 1.0,
+      "minimum_peak_headroom_deg": 2.0,
+      "method": "speed: retrim VLM + polar; angle: local polar probe",
+      "cases": [
+        {
+          "speed_m_s": 19.0,
+          "speed_factor": 0.95,
+          "trim_alpha_deg": 3.682795373585348,
+          "CD_total": 0.02335363957433437,
+          "converged": true,
+          "polar_residual": 0.003622757210167943,
+          "outside_re_count": 0,
+          "probes": [
+            {
+              "delta_alpha_deg": -1.0,
+              "minimum_peak_headroom_deg": 10.161213726291804,
+              "minimum_cl_reserve": 0.6168365985203649,
+              "sectional_CL_estimate": 0.5372349144949488,
+              "sectional_CDp_estimate": 0.006493528293305688,
+              "outside_polar": true
+            },
+            {
+              "delta_alpha_deg": 0.0,
+              "minimum_peak_headroom_deg": 9.161213726291804,
+              "minimum_cl_reserve": 0.5129798960347813,
+              "sectional_CL_estimate": 0.6379488438849085,
+              "sectional_CDp_estimate": 0.006672266712427481,
+              "outside_polar": true
+            },
+            {
+              "delta_alpha_deg": 1.0,
+              "minimum_peak_headroom_deg": 8.161213726291805,
+              "minimum_cl_reserve": 0.41272771348460013,
+              "sectional_CL_estimate": 0.7418703637624112,
+              "sectional_CDp_estimate": 0.00709752639104696,
+              "outside_polar": true
+            }
+          ],
+          "passed": false
+        },
+        {
+          "speed_m_s": 20.0,
+          "speed_factor": 1.0,
+          "trim_alpha_deg": 2.895710344910782,
+          "CD_total": 0.019937724948491165,
+          "converged": true,
+          "polar_residual": 0.0034908307576536346,
+          "outside_re_count": 0,
+          "probes": [
+            {
+              "delta_alpha_deg": -1.0,
+              "minimum_peak_headroom_deg": 10.720857397448267,
+              "minimum_cl_reserve": 0.6663954826222032,
+              "sectional_CL_estimate": 0.4910568593114719,
+              "sectional_CDp_estimate": 0.006671091018941651,
+              "outside_polar": true
+            },
+            {
+              "delta_alpha_deg": 0.0,
+              "minimum_peak_headroom_deg": 9.720857397448267,
+              "minimum_cl_reserve": 0.584335750613206,
+              "sectional_CL_estimate": 0.5757299276671471,
+              "sectional_CDp_estimate": 0.006346052116459358,
+              "outside_polar": true
+            },
+            {
+              "delta_alpha_deg": 1.0,
+              "minimum_peak_headroom_deg": 8.720857397448267,
+              "minimum_cl_reserve": 0.48215431889209937,
+              "sectional_CL_estimate": 0.680990402288331,
+              "sectional_CDp_estimate": 0.006657619055400832,
+              "outside_polar": true
+            }
+          ],
+          "passed": false
+        },
+        {
+          "speed_m_s": 21.0,
+          "speed_factor": 1.05,
+          "trim_alpha_deg": 2.0583899177554574,
+          "CD_total": 0.01741859049572355,
+          "converged": true,
+          "polar_residual": 0.0039962375371265235,
+          "outside_re_count": 0,
+          "probes": [
+            {
+              "delta_alpha_deg": -1.0,
+              "minimum_peak_headroom_deg": 11.014159965931565,
+              "minimum_cl_reserve": 0.6680138724534916,
+              "sectional_CL_estimate": 0.44155288443887697,
+              "sectional_CDp_estimate": 0.007444657937188618,
+              "outside_polar": true
+            },
+            {
+              "delta_alpha_deg": 0.0,
+              "minimum_peak_headroom_deg": 10.014159965931565,
+              "minimum_cl_reserve": 0.656641633780774,
+              "sectional_CL_estimate": 0.522409846443449,
+              "sectional_CDp_estimate": 0.006159226068963676,
+              "outside_polar": true
+            },
+            {
+              "delta_alpha_deg": 1.0,
+              "minimum_peak_headroom_deg": 9.014159965931565,
+              "minimum_cl_reserve": 0.552637231994922,
+              "sectional_CL_estimate": 0.6156951023379534,
+              "sectional_CDp_estimate": 0.006291132345764992,
+              "outside_polar": true
+            }
+          ],
+          "passed": false
+        }
+      ]
+    },
+    "cruise_converged": true,
+    "polar_residual": 0.0034908307576536346,
+    "wake": {
+      "CDi": 0.013591672832031807,
+      "e": 0.9938162053338315,
+      "fit_relative": 0.0009118614906469787,
+      "condition": 3.374230251395674,
+      "modes": 15,
+      "coefficients": [
+        0.023461737993717927,
+        0.0004355902603640409,
+        -0.0006890185766320711,
+        -0.00017997704383209212,
+        -8.352450694217557e-05,
+        -6.848602254167657e-05,
+        -1.4743163606481717e-06,
+        2.0363982896081014e-05,
+        2.9165418319758454e-05,
+        4.312416374186042e-05,
+        3.8781081085235836e-05,
+        3.1207845620946294e-05,
+        2.7187828939706708e-05,
+        1.8342943151440307e-05,
+        1.0836528922765614e-05
+      ],
+      "mode_change_relative": 0.00010859162590207038,
+      "resolved": true
+    },
+    "constraints": [
+      {
+        "name": "Orta parca kutu payi (m)",
+        "margin": 0.5358703034801547,
+        "passed": true
+      },
+      {
+        "name": "Tek uc parca kutu payi (m)",
+        "margin": 0.8410829588873246,
+        "passed": true
+      },
+      {
+        "name": "Kalkis CLmax payi",
+        "margin": 0.007362659932222071,
+        "passed": true
+      },
+      {
+        "name": "Seyir yerel Cl emniyet payi",
+        "margin": 0.584335750613206,
+        "passed": true
+      },
+      {
+        "name": "Polar yakinsama payi",
+        "margin": 0.0005091692423463655,
+        "passed": true
+      },
+      {
+        "name": "Fourier uyum payi",
+        "margin": 0.019088138509353023,
+        "passed": true
+      },
+      {
+        "name": "Fourier mod hassasiyet payi",
+        "margin": 0.01989140837409793,
+        "passed": true
+      },
+      {
+        "name": "V_LOF hizinda rotasyon acisina kadar CL payi",
+        "margin": 0.18747327435320882,
+        "passed": true
+      }
+    ]
+  },
+  "actual_span_strips": 49,
+  "chordwise_panels": 8
+}

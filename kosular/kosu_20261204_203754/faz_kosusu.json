@@ -1,0 +1,95 @@
+{
+  "surum": 2,
+  "run_id": "19456e7b28df4b629a9d28830c46f31e",
+  "kod": {
+    "aday_siralama.py": "ae5039a0aaa32ba69d0dec078703ce2717df47116b8068d2de276d8b8379334c",
+    "aday_pervane.py": "2cb9e42ee7a1e942565daf2da279eaead86d3ff39218da9f14d0feae9fd31a8a",
+    "llt_csv_okuyucu.py": "2a811f01fcb84b882ecebb417a1336978ca681e7d841ac2d33c4b779b4fc20b4",
+    "kalkis_hesabi.py": "bdc96645b85422af2e096c66610e632bfb8ed8f38f51b142ee27e51edb72f689",
+    "tirmanis_hesabi.py": "4d27aa3d204d21524be3109c2a7acea0d3814171eb0abca5ed4fe501d6729410",
+    "seyir_deneme.py": "e8cc9b4e7cfcea1e77a3a4f70f6297fb464b0fff9e092052dd9cfb76ce433a63",
+    "yuk_birakma.py": "b2fb609b6908357c8d8c23300897692d3b6f5c7603fa346d885e2749e189f90b",
+    "inis_hesabi_deneme.py": "14f399bd2c244effea67328b968157c5aa71a92e644961e4f541b6756cbdaaf3",
+    "drag_hesabi.py": "2c2e651f38233022f183713c53ae3b15d66720e3408bc717c1fee27608aa05c6",
+    "lifting_line_cozucu.py": "26b93298fe923dbbbf0b5324ced70ef8a81830d041960ead9ea60527d996d001",
+    "vlm_entegrasyonu.py": "e58ce9522f48dca6d8736a761f81e06db07f6e78b00b6f7d779e5435e4d6e2e2",
+    "vspaero_cozucu.py": "278559063dea568dd4c4bdafb8ae620d4f05bb659e40e2523bc932dbdee2ea39",
+    "vlm_verim.py": "8f0473cdd23fe8c2c5ad5dc5f879817f4cccd8d363fa3429a07e07af7b3fe555"
+  },
+  "kod_sha256": "412886dac1592acff794715f5153c4f19968413e689cd1217fbf99563f88162a",
+  "girdiler": {
+    "kutle": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/Scripts/kanat_kuyruk_govde_kutleli.csv",
+      "sha256": "0a90524e2f473f5c551108893d795061fae018995f5407d4a576171ec19cd620"
+    },
+    "itki": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/Scripts/itki_tablosu.csv",
+      "sha256": "5b481b6a3adbb9f7456a644f25aae0586c9fe6c744ff1d0a10c3652d9cbff197"
+    },
+    "llt_flapli": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/Scripts/llt_flapli_coklu_re.csv",
+      "sha256": "c2638e9db66c99bb768789277d29268b4ac5f36b6faa19267fe6b56882ba4bb9"
+    },
+    "llt_flapsiz": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/Scripts/llt_flapsiz_coklu_re.csv",
+      "sha256": "5848fb7ab0aa2b01ed520ebcc330fedc1a798c08d6b5e3ca402330e65e7751d4"
+    },
+    "drag_flapli": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/openvsp_llt_flapli_aday_ozet.csv",
+      "sha256": "1487f9c2169187997097dd6f658ce3bd35a87b86f43590418ad977e8d7f70712"
+    },
+    "drag_flapsiz": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/openvsp_llt_flapsiz_aday_ozet.csv",
+      "sha256": "765c4c349644dfa32115e546cb5b5458c339cf2b2f4c4c5b94bde93941e73d21"
+    },
+    "seyir_drag": {
+      "yol": "/workspaces/ATA_Sizing_Optimization/openvsp_llt_flapsiz_polar_detay.csv",
+      "sha256": "242e636ff85ac33b2b26d84f356f2a89dc9fdf4fb703c140a40639825c35045b"
+    }
+  },
+  "girdiler_sha256": "0643f72dc80c09bc6f5332661eba8f4cce84a456612469ff77f379dd73a966f9",
+  "ayarlar": {
+    "model": "llt",
+    "fazlar": {
+      "seyir": {
+        "strict_re": false
+      }
+    },
+    "siralama": {
+      "ilk_n": 500,
+      "siralama_puani": "modul_toplamlari",
+      "vlm_tekil_geometri": false,
+      "sadece_uygun": false,
+      "kalkis_20m_zorunlu": true,
+      "inis_20m_zorunlu": false,
+      "inis_ek_butce_mah": null
+    }
+  },
+  "ayarlar_sha256": "f1c5d593b24dbd04f23e1d7805e772a57823eb467ef30f1095859f2854523b5f",
+  "dosyalar": {
+    "kutle": {
+      "ad": "kanat_kuyruk_govde_kutleli.csv",
+      "sha256": "0a90524e2f473f5c551108893d795061fae018995f5407d4a576171ec19cd620"
+    },
+    "kalkis": {
+      "ad": "kalkis_sonuclari.csv",
+      "sha256": "7afe526c5ae9815bb15bfa9906c4f41ffbca7be631711b6befbeb1dd2cec83bc"
+    },
+    "tirmanis": {
+      "ad": "tirmanis_sonuclari.csv",
+      "sha256": "e039668759b88dfb14b54dc7a795211e76876b10386e52f2dfc0210a67b79ce1"
+    },
+    "seyir": {
+      "ad": "seyir_optimizasyon_sonuclari.csv",
+      "sha256": "65250ba5360f6ba207db56bdeaaff9f34f79b7ae2372730d086eeb7233c79b14"
+    },
+    "yuk_birakma": {
+      "ad": "yuk_birakma_sonuclari.csv",
+      "sha256": "b9c0a2b5793e17d66cc4dbc115d9e818e6ef82bc85242b87dd3f93938719f536"
+    },
+    "inis": {
+      "ad": "inis_sonuclari.csv",
+      "sha256": "baafafbe2d7872697b697737762b402ae0e0c7546d6d4b6e37a0a58dc689146a"
+    }
+  }
+}

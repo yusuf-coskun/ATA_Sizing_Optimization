@@ -16,7 +16,7 @@ Kullanım (Scripts klasöründe):
   py -3.13 vspaero_sonuc_kontrol.py
   py -3.13 vspaero_sonuc_kontrol.py --dosya baska_dosya.csv
 """
-import argparse, csv, math
+import argparse, csv, hashlib, io, json, math
 from collections import Counter
 from pathlib import Path
 
@@ -66,15 +66,54 @@ def helmbold_cla_deg(ar):
     return 2 * math.pi * ar / (2 + math.sqrt(ar * ar + 4)) * math.pi / 180
 
 
+def vlm_sonucunu_oku(hedef: Path) -> tuple[Path, list[dict]]:
+    """Aktif sonuç işaretçisini veya açıkça seçilen arşiv CSV'sini doğrula."""
+    durum_yolu = hedef.with_name(f"{hedef.name}.durum.json")
+    if durum_yolu.is_file():
+        durum = json.loads(durum_yolu.read_text(encoding="utf-8"))
+        if durum.get("durum") != "basarili" or durum.get("nihai_csv_yazildi") is not True:
+            raise ValueError(f"Son VLM çalışması {durum.get('durum')}: {durum_yolu}")
+        adres = durum.get("nihai_csv_yolu")
+        if not adres or not durum.get("manifest_sha256"):
+            raise ValueError(f"Durum kaydında doğrulanabilir bir çalışma yok: {durum_yolu}")
+        yol = Path(adres)
+    else:
+        durum = None
+        yol = hedef
+
+    manifest_yolu = yol.with_name(f"{yol.name}.manifest.json")
+    manifest_verisi = manifest_yolu.read_bytes()
+    if durum is not None and (
+        Path(durum["manifest_yolu"]) != manifest_yolu
+        or hashlib.sha256(manifest_verisi).hexdigest() != durum["manifest_sha256"]
+    ):
+        raise ValueError(f"Manifest, VLM durum kaydıyla eşleşmiyor: {manifest_yolu}")
+    manifest = json.loads(manifest_verisi)
+    kimlik = manifest.get("calisma_id")
+    if not kimlik or (durum is not None and durum.get("calisma_id") != kimlik):
+        raise ValueError(f"VLM çalışma kimliği geçersiz veya eşleşmiyor: {manifest_yolu}")
+
+    veri = yol.read_bytes()
+    beklenen_hash = manifest.get("ciktilar", {}).get("nihai_siralama", {}).get("sha256")
+    if hashlib.sha256(veri).hexdigest() != beklenen_hash:
+        raise ValueError(f"Nihai CSV, manifestteki dosya özetiyle eşleşmiyor: {yol}")
+    with io.StringIO(veri.decode("utf-8-sig"), newline="") as akis:
+        satirlar = list(csv.DictReader(akis))
+    if not satirlar or any(satir.get("calisma_id") != kimlik for satir in satirlar):
+        raise ValueError(f"Nihai CSV'nin çalışma kimliği eşleşmiyor veya CSV boş: {yol}")
+    return yol, satirlar
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dosya", default="vlm_nihai_ucak_siralamasi.csv")
     ap.add_argument("--rapor", default="vlm_sonuclari/VSPAERO_KONTROL_RAPORU.txt")
     a = ap.parse_args()
-    yol = Path(a.dosya)
-    if not yol.exists():
-        print(f"[HATA] {yol} bulunamadı. Önce tam akışı çalıştır."); return 1
-    rows = list(csv.DictReader(open(yol, encoding="utf-8-sig")))
+    try:
+        yol, rows = vlm_sonucunu_oku(Path(a.dosya))
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, csv.Error) as exc:
+        print(f"[HATA] VLM sonucu doğrulanamadı: {exc}")
+        return 1
     n = len(rows)
     L = []; p = L.append
     sorun = 0

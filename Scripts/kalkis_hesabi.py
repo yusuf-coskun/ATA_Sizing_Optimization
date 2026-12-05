@@ -34,6 +34,10 @@ if str(PROJE_KLASORU) not in sys.path:
     sys.path.insert(0, str(PROJE_KLASORU))
 
 from llt_csv_okuyucu import LLTTable, LLTError, cl_at_alpha, kanat_cdi_hesapla, kuyruk_cl_hesapla, kuyruk_cdi_hesapla
+from flap_konfigurasyonu import (
+    FLAP_SAPMA_DEG, FLAP_VETER_ORANI, flapli_konfigurasyon_mu,
+    polar_flap_bilgisi, polar_flap_geometrisini_dogrula,
+)
 from tirmanis_hesabi import ModelError, find_drag, calc_cd0, wing_key
 from aday_pervane import (GERILIM_V, elektrik_gucu, kimlik_alanlari,
                             performans_adaylarini_hazirla)
@@ -164,10 +168,9 @@ def solve_takeoff_for_mass(
     cw = aday_degeri_al(aday, 'c_root_w_m', 'c_w_m')
     arw = aday_degeri_al(aday, 'AR_w')
     arh = aday_degeri_al(aday, 'AR_HT', 'AR_h', varsayilan=4.0)
-    b_flap = aday_degeri_al(aday, 'b_flap_m', varsayilan=min(getattr(args, 'b_flap_m', 1.0), bw))
-    aero_aday = {**aday, 'b_flap_m': b_flap, 'flap_airfoil': aday.get('flap_airfoil') or flap_profil}
-
     table = llt_cache['_csv']
+    b_flap = aday_degeri_al(aday, 'b_flap_m', varsayilan=min(args.b_flap_m, bw)) if table.flapped else 0.0
+    aero_aday = {**aday, 'b_flap_m': b_flap, 'flap_airfoil': aday.get('flap_airfoil') or flap_profil}
     local_cache = {}
     def state_at_re(re_val):
         if re_val not in local_cache:
@@ -227,11 +230,11 @@ def solve_takeoff_for_mass(
     cd0_flap_ek = hesapla_plain_flap_ek_cd0(
         b_w_m=bw,
         b_flap_m=b_flap,
-        cf_c=getattr(args, 'flap_veter_orani', 0.30),
-        delta_f_deg=getattr(args, 'flap_acisi_deg', 30.0),
+        cf_c=FLAP_VETER_ORANI,
+        delta_f_deg=FLAP_SAPMA_DEG,
         model=getattr(args, 'flap_drag_modeli', 'gudmundsson_sin2'),
         manuel_ek=args.cd_flap_ek,
-    )
+    ) if table.flapped else 0.0
     cd_to = cd0_info['CD0_toplam'] + cd0_flap_ek + args.cd_ldg + cdi_to
 
     # 3) Yöntem 1: Gudmundsson Ortalama İvme Yöntemi (Denklem 18-22)
@@ -334,12 +337,16 @@ def solve_takeoff_for_mass(
 
 
 def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], args) -> list[dict]:
+    flapli = flapli_konfigurasyon_mu(args.flap_acisi_deg, args.flap_veter_orani, args.cd_flap_ek)
+    polar_bilgisi = polar_flap_bilgisi(flapli)
     mass_rows = performans_adaylarini_hazirla(mass_rows, args.pervane)
     flapsiz_indeks = flapli_indeks = None
-    llt_path = resolve_input(args.llt,['llt_flapli_coklu_re.csv'])
-    table = LLTTable.read(llt_path,flapped=True)
-    drags=read_csv(resolve_input(args.drag,
-    ['openvsp_llt_flapli_aday_ozet.csv','openvsp_llt_flapli_polar_detay.csv']))
+    mod = "flapli" if flapli else "flapsiz"
+    llt_path = resolve_input(args.llt, [f"llt_{mod}_coklu_re.csv"])
+    table = LLTTable.read(llt_path, flapped=flapli, flap_dogrula=True)
+    drag_path = resolve_input(args.drag, [f"openvsp_llt_{mod}_aday_ozet.csv", f"openvsp_llt_{mod}_polar_detay.csv"])
+    drags = read_csv(drag_path)
+    polar_flap_geometrisini_dogrula(drags, drag_path, flapli)
     drag_index={}
     for row in drags: drag_index.setdefault(wing_key(row),[]).append(row)
     llt_cache={'_csv':table,'_drag':drag_index}
@@ -350,7 +357,7 @@ def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], arg
     for mass in mass_rows:
         kanat_profil = Path(str(mass.get('kanat_airfoil') or mass.get('profil') or '')).stem.strip()
         kuyruk_profil = Path(str(mass.get('kuyruk_airfoil') or mass.get('ht_airfoil') or 'naca0010')).stem.strip()
-        flap_profil = f"{kanat_profil}_flap" if kanat_profil else ""
+        flap_profil = f"{kanat_profil}_flap" if kanat_profil and flapli else ""
 
         prop_list = [mass['pervane']]
 
@@ -358,6 +365,7 @@ def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], arg
             aday_sayaci += 1
             out = {
                 **kimlik_alanlari(mass),
+                **polar_bilgisi,
                 'aday_no': aday_sayaci,
                 'kanat_airfoil': kanat_profil,
                 'flap_airfoil': flap_profil,
@@ -380,8 +388,8 @@ def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], arg
                 'hedef_mesafe_m': args.hedef_mesafe,
             }
             try:
-                if not flap_profil:
-                    raise ModelError('flap_bulunamadi', 'Adayda kanat_airfoil bos.')
+                if not kanat_profil:
+                    raise ModelError('profil_bulunamadi', 'Adayda kanat_airfoil bos.')
                 if prop not in prop_map:
                     raise ModelError('pervane_bulunamadi', f'{prop} @ %{args.gaz_yuzde:g} gaz verisi yok.')
 
@@ -395,7 +403,7 @@ def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], arg
                 arw = aday_degeri_al(mass, 'AR_w')
                 arh = aday_degeri_al(mass, 'AR_HT', 'AR_h', varsayilan=4.0)
                 l_govde = aday_degeri_al(mass, 'govde_uzunlugu_m', varsayilan=1.2)
-                b_flap = aday_degeri_al(mass, 'b_flap_m', varsayilan=min(getattr(args, 'b_flap_m', 1.0), bw))
+                b_flap = aday_degeri_al(mass, 'b_flap_m', varsayilan=min(args.b_flap_m, bw)) if flapli else 0.0
                 oran_flap = b_flap / bw
 
                 out.update(
@@ -408,8 +416,8 @@ def calculate(mass_rows: list[dict], prop_map: dict[str, dict[float, dict]], arg
                     b_w_m=bw,
                     b_flap_m=b_flap,
                     flap_aciklik_orani=oran_flap,
-                    flap_veter_orani=getattr(args, 'flap_veter_orani', 0.30),
-                    flap_acisi_deg=getattr(args, 'flap_acisi_deg', 30.0),
+                    flap_veter_orani=FLAP_VETER_ORANI,
+                    flap_acisi_deg=polar_bilgisi["polar_flap_acisi_deg"],
                     AR_w=arw,
                     AR_HT=arh,
                     L_govde_m=l_govde,
@@ -570,8 +578,8 @@ def main(argv=None):
         ('kuyruk-oturma', -2.0),
         ('h-kanat', 0.0),
         ('b-flap-m', 1.0),
-        ('flap-veter-orani', 0.30),
-        ('flap-acisi-deg', 30.0),
+        ('flap-veter-orani', FLAP_VETER_ORANI),
+        ('flap-acisi-deg', FLAP_SAPMA_DEG),
         ('cd-ldg', 0.0),
         ('cd-flap-ek', 0.0),
         ('ek-cihaz-kutlesi-kg', 0.0),
@@ -609,7 +617,7 @@ def main(argv=None):
         counts = {}
         for row in output:
             counts[row['durum']] = counts.get(row['durum'], 0) + 1
-        print(f'{len(output)} flapli kalkis kombinasyonu (ucak x pervane) yazildi: {args.cikti.resolve()}')
+        print(f'{len(output)} kalkis kombinasyonu (ucak x pervane) yazildi: {args.cikti.resolve()}')
         print('Durumlar: ' + ', '.join(f'{k}={v}' for k, v in counts.items()))
         return 0
     except (OSError, ValueError, KeyError) as exc:

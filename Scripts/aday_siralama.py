@@ -23,7 +23,6 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, Dict, Iterable, List, Optional, Tuple
-from uuid import UUID, uuid4
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
@@ -94,11 +93,11 @@ FAZ_DOSYALARI = {
     "inis": "inis_sonuclari.csv",
 }
 KOSU_KAYDI_ADI = "faz_kosusu.json"
+GOREV_ENERJI_PUANI_KAPSAMI = "tam_gorev_enerji_butcesi"
 FAZ_KOD_DOSYALARI = (
-    "aday_siralama.py", "aday_pervane.py", "llt_csv_okuyucu.py", "kalkis_hesabi.py",
+    "aday_pervane.py", "llt_csv_okuyucu.py", "kalkis_hesabi.py",
     "tirmanis_hesabi.py", "seyir_deneme.py", "yuk_birakma.py", "inis_hesabi_deneme.py",
-    "drag_hesabi.py", "lifting_line_cozucu.py", "vlm_entegrasyonu.py", "vspaero_cozucu.py",
-    "vlm_verim.py",
+    "drag_hesabi.py", "lifting_line_cozucu.py", "flap_konfigurasyonu.py",
 )
 
 
@@ -114,63 +113,22 @@ def _faz_kod_ozetleri() -> dict[str, str]:
     }
 
 
-def _json_ozeti(deger: Any) -> str:
-    veri = json.dumps(deger, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    return sha256(veri.encode("utf-8")).hexdigest()
-
-
-def _dosya_ozeti(yol: Path) -> str:
-    ozet = sha256()
-    with yol.open("rb") as akim:
-        for parca in iter(lambda: akim.read(1024 * 1024), b""):
-            ozet.update(parca)
-    return ozet.hexdigest()
-
-
-def siralama_ayarlari_al(args: argparse.Namespace) -> dict[str, Any]:
-    alanlar = ("ilk_n", "siralama_puani", "vlm_tekil_geometri", "sadece_uygun",
-               "kalkis_20m_zorunlu", "inis_20m_zorunlu", "inis_ek_butce_mah")
-    return {alan: getattr(args, alan) for alan in alanlar}
-
-
-def faz_kosusu_baslat(girdi_yollari: dict[str, Path], ayarlar: dict[str, Any]) -> dict[str, Any]:
-    """Fazlar çalışmadan önce kaynak yollarını, içerikleri ve ayarları kaydet."""
-    girdiler = {ad: {"yol": str(yol.resolve()), "sha256": _dosya_ozeti(yol)} for ad, yol in girdi_yollari.items()}
-    kod = _faz_kod_ozetleri()
-    return {"surum": 2, "run_id": uuid4().hex, "kod": kod, "kod_sha256": _json_ozeti(kod),
-            "girdiler": girdiler, "girdiler_sha256": _json_ozeti(girdiler),
-            "ayarlar": ayarlar, "ayarlar_sha256": _json_ozeti(ayarlar)}
-
-
-def faz_kosusu_kaydet(yollar: dict[str, Path], kosu: dict[str, Any]) -> Path:
-    """Tamamlanan faz CSV’lerine koşu kimliğini yaz ve kayıtla birlikte doğrulanabilir kıl."""
-    for girdi in kosu["girdiler"].values():
-        yol = Path(girdi["yol"])
-        if _dosya_ozeti(yol) != girdi["sha256"]:
-            raise ValueError(f"Faz koşusu sırasında girdi değişti: {yol}")
-    if kosu["kod"] != _faz_kod_ozetleri():
-        raise ValueError("Faz koşusu sırasında hesaplama kodu değişti.")
+def faz_kosusu_kaydet(yollar: dict[str, Path]) -> Path:
+    """Beş faz başarıyla üretildikten sonra, aynı geçici dizinde koşu kaydını yaz."""
     klasor = yollar["kutle"].parent
-    for faz, yol in yollar.items():
-        if faz == "kutle":
-            continue
-        satirlar = csv_oku(yol)
-        if not satirlar or any("run_id" in satir for satir in satirlar):
-            raise ValueError(f"Yeni ve boş olmayan bir faz çıktısı gerekli: {yol}")
-        csv_yaz([{**satir, "run_id": kosu["run_id"]} for satir in satirlar], yol)
     dosyalar = {
-        faz: {"ad": yollar[faz].name, "sha256": _dosya_ozeti(yollar[faz])}
+        faz: {"ad": yollar[faz].name, "sha256": sha256(yollar[faz].read_bytes()).hexdigest()}
         for faz in FAZ_DOSYALARI
     }
     kayit = klasor / KOSU_KAYDI_ADI
     kayit.write_text(
-        json.dumps({**kosu, "dosyalar": dosyalar}, ensure_ascii=False, indent=2) + "\n",
+        json.dumps({"surum": 1, "kod": _faz_kod_ozetleri(), "dosyalar": dosyalar}, indent=2) + "\n",
         encoding="utf-8",
     )
     return kayit
 
 
-def _faz_kosusunu_oku(args: argparse.Namespace) -> tuple[str, dict[str, tuple[Path, list[dict[str, str]]]]]:
+def _faz_kosusunu_oku(args: argparse.Namespace) -> dict[str, tuple[Path, list[dict[str, str]]]]:
     acik_yollar = {
         faz: dosya_yolu_coz(yol)
         for faz in FAZ_DOSYALARI if (yol := getattr(args, faz, None)) is not None
@@ -186,18 +144,8 @@ def _faz_kosusunu_oku(args: argparse.Namespace) -> tuple[str, dict[str, tuple[Pa
             "Beş fazı --fazlari-yenile KLASÖR ile birlikte üretin veya --faz-kosusu ile bir kayıt seçin."
         )
     kayit = json.loads(kayit_yolu.read_text(encoding="utf-8"))
-    if not isinstance(kayit, dict) or kayit.get("surum") != 2:
-        raise ValueError(f"Faz koşusu kayıt sürümü geçersiz: {kayit_yolu}. Fazları yeniden üretin.")
-    run_id = kayit.get("run_id")
-    try:
-        if not isinstance(run_id, str) or UUID(hex=run_id).hex != run_id:
-            raise ValueError
-    except ValueError as exc:
-        raise ValueError(f"Faz koşusunda geçerli bir run_id yok: {kayit_yolu}") from exc
-    for alan in ("kod", "girdiler", "ayarlar"):
-        deger = kayit.get(alan)
-        if not isinstance(deger, dict) or not deger or kayit.get(f"{alan}_sha256") != _json_ozeti(deger):
-            raise ValueError(f"Faz koşusu {alan} özeti eşleşmiyor: {kayit_yolu}")
+    if not isinstance(kayit, dict) or kayit.get("surum") != 1:
+        raise ValueError(f"Faz koşusu kayıt sürümü geçersiz: {kayit_yolu}")
     if kayit.get("kod") != _faz_kod_ozetleri():
         raise ValueError(f"Faz hesaplama kodu bu koşudan sonra değişmiş: {kayit_yolu}. Fazları yeniden üretin.")
     dosyalar = kayit.get("dosyalar")
@@ -219,14 +167,11 @@ def _faz_kosusunu_oku(args: argparse.Namespace) -> tuple[str, dict[str, tuple[Pa
             baslik = akim.readline()
             akim.seek(0)
             ayrac = ";" if baslik.count(";") > baslik.count(",") else ","
-            satirlar = list(csv.DictReader(akim, delimiter=ayrac))
-        if faz != "kutle" and (not satirlar or any(satir.get("run_id") != run_id for satir in satirlar)):
-            raise ValueError(f"{yol}: faz satırlarının run_id değeri koşu kaydıyla uyuşmuyor.")
-        sonuc[faz] = (yol, satirlar)
-    return run_id, sonuc
+            sonuc[faz] = (yol, list(csv.DictReader(akim, delimiter=ayrac)))
+    return sonuc
 
 
-def llt_fazlarini_yenile(hedef: Path, kutle: Path, itki: Path, *, siralama_ayarlari: Optional[dict[str, Any]] = None) -> Path:
+def llt_fazlarini_yenile(hedef: Path, kutle: Path, itki: Path) -> Path:
     """LLT fazlarını birlikte çalıştır ve tamamlanan koşuyu yeni bir dizinde yayımla."""
     import inis_hesabi_deneme
     import kalkis_hesabi
@@ -243,10 +188,6 @@ def llt_fazlarini_yenile(hedef: Path, kutle: Path, itki: Path, *, siralama_ayarl
     drag_flapli = REPO_ROOT / "openvsp_llt_flapli_aday_ozet.csv"
     drag_flapsiz = REPO_ROOT / "openvsp_llt_flapsiz_aday_ozet.csv"
     drag_polar = REPO_ROOT / "openvsp_llt_flapsiz_polar_detay.csv"
-    girdiler = {"kutle": kutle, "itki": itki, "llt_flapli": llt_flapli, "llt_flapsiz": llt_flapsiz,
-                "drag_flapli": drag_flapli, "drag_flapsiz": drag_flapsiz, "seyir_drag": drag_polar}
-    kosu_kaydi = faz_kosusu_baslat(girdiler, {"model": "llt", "fazlar": {"seyir": {"strict_re": False}},
-                                            "siralama": siralama_ayarlari or {}})
     with TemporaryDirectory(prefix="llt_faz_", dir=hedef.parent) as gecici:
         kosu = Path(gecici) / "kosu"
         kosu.mkdir()
@@ -277,7 +218,7 @@ def llt_fazlarini_yenile(hedef: Path, kutle: Path, itki: Path, *, siralama_ayarl
             kutle_path=yollar["kutle"], itki_path=itki_kopyasi, drag_path=drag_polar,
             kalkis_path=yollar["kalkis"], tirmanis_path=yollar["tirmanis"],
         )
-        kayit = faz_kosusu_kaydet(yollar, kosu_kaydi)
+        kayit = faz_kosusu_kaydet(yollar)
         kosu.rename(hedef)
     return hedef / kayit.name
 
@@ -373,6 +314,33 @@ def gorev_enerji_butcesini_hesapla(
     if not math.isfinite(toplam_mah) or not math.isfinite(toplam_wh):
         return None, None, ["toplam"]
     return round(toplam_mah, 3), round(toplam_wh, 4), []
+
+
+def gorev_enerjisini_puanla(
+    satirlar: Iterable[Dict[str, Any]], *, enerji_alani: str, durum_alani: str,
+) -> List[Tuple[Optional[float], Optional[float]]]:
+    """Görevi uygun veya koşullu olan adayların tam enerji bütçesini kıyasla."""
+    endeksler = []
+    for satir in satirlar:
+        enerji_wh = sayi_al(satir, enerji_alani)
+        su_kg = sayi_al(satir, "su_kutlesi_kg")
+        endeks = None
+        if (
+            satir.get(durum_alani) in ("uygun", "kosullu")
+            and enerji_wh is not None and enerji_wh > 0.0
+            and su_kg is not None and su_kg >= 0.0
+        ):
+            # Önceki tasarım endeksiyle uyumlu olarak iki yüklü tur × 10 waypoint.
+            deger = su_kg * 20.0 / enerji_wh
+            if math.isfinite(deger):
+                endeks = deger
+        endeksler.append(endeks)
+
+    en_iyi = max((endeks for endeks in endeksler if endeks is not None), default=0.0) or 1.0
+    return [
+        (endeks, None if endeks is None else round(60.0 * (endeks / en_iyi), 4))
+        for endeks in endeksler
+    ]
 
 
 def bool_al(row: Optional[Dict[str, Any]], *anahtarlar: str, varsayilan: bool = False) -> bool:
@@ -491,8 +459,7 @@ def eslesen_satir_bul(
 
 def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     """5 performans modülünün CSV çıktılarını birleştirir, puanlar ve sıralar."""
-    run_id, girisler = _faz_kosusunu_oku(args)
-    siralama_ayar_sha256 = _json_ozeti(siralama_ayarlari_al(args))
+    girisler = _faz_kosusunu_oku(args)
     kutle_yolu, kutle_verisi = girisler.pop("kutle")
     if performans_adaylarini_hazirla is None or faz_sonuclarini_dogrula is None:
         raise RuntimeError("Aday kimliği doğrulama modülü yüklenemedi.")
@@ -579,7 +546,6 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
             "puan_navigasyon",
             varsayilan=(puan_yuklu_2tur or 0.0) + (puan_bos_1tur or 0.0),
         )
-        puan_enerji_60 = sayi_al(seyir, "puan_enerji_60", varsayilan=0.0)
 
         # Yük bırakma puanı (yuk_birakma_sonuclari.csv'deki 'puan' sütunu)
         puan_yuk_birakma_120 = sayi_al(yuk, "puan", varsayilan=0.0)
@@ -588,26 +554,6 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
         # İniş puanı (inis_sonuclari.csv'deki 'resmi_inis_puani_140' sütunu)
         puan_inis_140 = sayi_al(inis, "resmi_inis_puani_140", varsayilan=0.0)
         puan_inis_m2_60 = sayi_al(inis, "puan_M2_inis_60", varsayilan=0.0)
-
-        # Modüllerden gelen toplam puanların doğrudan toplamı (60 + 140 + 60 + 120 + 140 = 520)
-        toplam_performans_puani = round(
-            (puan_kalkis_60 or 0.0)
-            + (puan_navigasyon_140 or 0.0)
-            + (puan_enerji_60 or 0.0)
-            + (puan_yuk_birakma_120 or 0.0)
-            + (puan_inis_140 or 0.0),
-            4,
-        )
-
-        # Bilgi amaçlı: Sadece Mission 2 (400 puan üzerinden) karşılığı
-        mission2_400_puani = round(
-            (puan_kalkis_m2_20 or 0.0)
-            + (puan_navigasyon_140 or 0.0)
-            + (puan_enerji_60 or 0.0)
-            + (puan_yuk_birakma_120 or 0.0)
-            + (puan_inis_m2_60 or 0.0),
-            4,
-        )
 
         # 3. Süre, Enerji (Wh) ve Batarya (mAh) Bütçesi Birleştirmesi
         kalkis_sure_s = sayi_al(kalkis, "sure_M2_kriter_s")
@@ -855,8 +801,6 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
 
         kayit: Dict[str, Any] = {
             "sira": 0,
-            "run_id": run_id,
-            "siralama_ayar_sha256": siralama_ayar_sha256,
             "temel_aday_id": temel_id,
             "konfigurasyon_id": konf_id,
             "pervane": pervane,
@@ -899,17 +843,19 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
             "sure_uygun": sure_uygun,
             "uygunsuzluk_ozeti": "; ".join(uygunsuzluklar),
             # Puan Sütunları (Modüllerden Çıkan Toplam Puanlar)
-            "toplam_performans_puani": toplam_performans_puani,
+            "toplam_performans_puani": None,
             "resmi_kalkis_puani_60": puan_kalkis_60,
             "puan_navigasyon_140": puan_navigasyon_140,
             "puan_yuklu_2tur_120": puan_yuklu_2tur,
             "puan_bos_1tur_20": puan_bos_1tur,
-            "puan_enerji_60": puan_enerji_60,
+            "puan_enerji_60": None,
+            "ham_gorev_enerji_endeksi": None,
+            "enerji_puani_kapsami": GOREV_ENERJI_PUANI_KAPSAMI,
             "puan_yuk_birakma_120": puan_yuk_birakma_120,
             "ham_puan_yuk_birakma": ham_puan_yuk_birakma,
             "resmi_inis_puani_140": puan_inis_140,
             # Ek Puan Karşılaştırmaları
-            "mission2_400_puani": mission2_400_puani,
+            "mission2_400_puani": None,
             "puan_M2_yuklu_kalkis_20": puan_kalkis_m2_20,
             "puan_M2_inis_60": puan_inis_m2_60,
             "tasarim_kalkis_puani_100": tasarim_kalkis_100,
@@ -944,19 +890,13 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
         }
         birlestirilmis.append(kayit)
 
-    # Enerji puanı, batarya bütçesinde kullanılan nihai görev enerjisine dayanır.
-    enerji_endeksleri = {}
-    for kayit in birlestirilmis:
-        toplam_enerji = kayit["gercek_toplam_enerji_Wh"]
-        if kayit["seyir_uygun"] and kayit["su_kutlesi_kg"] > 0 and toplam_enerji is not None and toplam_enerji > 0:
-            enerji_endeksleri[kayit["konfigurasyon_id"]] = kayit["su_kutlesi_kg"] * 20.0 / toplam_enerji
-
-    en_iyi_endeks = max(enerji_endeksleri.values(), default=0.0)
-    for kayit in birlestirilmis:
-        endeks = enerji_endeksleri.get(kayit["konfigurasyon_id"])
-        yeni_puan = 60.0 * endeks / en_iyi_endeks if endeks is not None and en_iyi_endeks > 0 else 0.0
+    enerji_puanlari = gorev_enerjisini_puanla(
+        birlestirilmis, enerji_alani="gercek_toplam_enerji_Wh", durum_alani="gorev_uygunluk_durumu",
+    )
+    for kayit, (endeks, yeni_puan) in zip(birlestirilmis, enerji_puanlari):
+        kayit["ham_gorev_enerji_endeksi"] = endeks
         kayit["puan_enerji_60"] = yeni_puan
-        ortak_puan = kayit["puan_navigasyon_140"] + yeni_puan + kayit["puan_yuk_birakma_120"]
+        ortak_puan = kayit["puan_navigasyon_140"] + (yeni_puan or 0.0) + kayit["puan_yuk_birakma_120"]
         kayit["toplam_performans_puani"] = round(
             kayit["resmi_kalkis_puani_60"] + ortak_puan + kayit["resmi_inis_puani_140"], 4
         )
@@ -1084,63 +1024,25 @@ def argumanlari_coz(argv: Optional[List[str]] = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _siralama_csv_yayimla(satirlar, hedef: Path, *, bos_sutunlar=()) -> None:
-    hedef.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix="aday_siralama_", dir=hedef.parent) as gecici:
-        taslak = Path(gecici) / hedef.name
-        csv_yaz(satirlar, taslak, bos_sutunlar=bos_sutunlar)
-        taslak.replace(hedef)
-
-
 def main(argv: Optional[List[str]] = None) -> int:
     args = argumanlari_coz(argv)
     try:
-        yeni_klasor = dosya_yolu_coz(args.fazlari_yenile) if args.fazlari_yenile else None
-        kayit = (yeni_klasor / KOSU_KAYDI_ADI if yeni_klasor else
-                 dosya_yolu_coz(args.faz_kosusu or SCRIPT_DIR / KOSU_KAYDI_ADI))
-        genel_ad, vlm_ad = "tum_adaylar_siralama.csv", "vlm_ilk_500_aday.csv"
-        cikti_yolu = dosya_yolu_coz(args.cikti or kayit.parent / genel_ad)
-        vlm_cikti_yolu = dosya_yolu_coz(args.vlm_cikti or kayit.parent / vlm_ad)
-        faz_yollari = {kayit.parent / ad for ad in FAZ_DOSYALARI.values()}
-        if yeni_klasor is None and kayit.is_file():
-            kayit_verisi = json.loads(kayit.read_text(encoding="utf-8"))
-            if isinstance(kayit_verisi, dict) and isinstance(kayit_verisi.get("dosyalar"), dict):
-                faz_yollari.update(kayit.parent / bilgi["ad"] for bilgi in kayit_verisi["dosyalar"].values()
-                                  if isinstance(bilgi, dict) and isinstance(bilgi.get("ad"), str))
-        faz_yollari.update(dosya_yolu_coz(getattr(args, ad)) for ad in FAZ_DOSYALARI if getattr(args, ad) is not None)
-        korunan_yollar = {kayit, kayit.parent / "itki_tablosu.csv", *faz_yollari}
-        if args.itki is not None:
-            korunan_yollar.add(dosya_yolu_coz(args.itki))
-        if cikti_yolu == vlm_cikti_yolu or {cikti_yolu, vlm_cikti_yolu} & korunan_yollar:
-            raise ValueError("Sıralama çıktı yolları birbirinden, faz CSV’lerinden ve koşu kaydından farklı olmalı.")
-
-        if yeni_klasor is not None:
+        if args.fazlari_yenile is not None:
             if any(getattr(args, faz) is not None for faz in FAZ_DOSYALARI if faz != "kutle"):
                 raise ValueError("--fazlari-yenile ile hazır faz CSV’leri birlikte kullanılamaz.")
-            if yeni_klasor.exists():
-                raise ValueError(f"Faz koşusu için yeni bir klasör belirtin: {yeni_klasor}")
-            yeni_klasor.parent.mkdir(parents=True, exist_ok=True)
             kutle = args.kutle or SCRIPT_DIR / FAZ_DOSYALARI["kutle"]
             itki = args.itki or SCRIPT_DIR / "itki_tablosu.csv"
-            with TemporaryDirectory(prefix="gorev_kosusu_", dir=yeni_klasor.parent) as gecici:
-                taslak = Path(gecici) / "kosu"
-                args.faz_kosusu = llt_fazlarini_yenile(taslak, kutle, itki, siralama_ayarlari=siralama_ayarlari_al(args))
-                args.kutle = None
-                tum_sirali, vlm_ilk_n = adaylari_degerlendir_ve_sirala(args)
-                bos_vlm_sutunlari = [*tum_sirali[0], "vlm_sira"] if tum_sirali else ()
-                csv_yaz(tum_sirali, taslak / genel_ad)
-                csv_yaz(vlm_ilk_n, taslak / vlm_ad, bos_sutunlar=bos_vlm_sutunlari)
-                taslak.rename(yeni_klasor)
-        else:
-            if args.itki is not None:
-                raise ValueError("--itki, --fazlari-yenile ile kullanılır.")
-            tum_sirali, vlm_ilk_n = adaylari_degerlendir_ve_sirala(args)
-            bos_vlm_sutunlari = [*tum_sirali[0], "vlm_sira"] if tum_sirali else ()
-
-        if yeni_klasor is None or cikti_yolu != yeni_klasor / genel_ad:
-            _siralama_csv_yayimla(tum_sirali, cikti_yolu)
-        if yeni_klasor is None or vlm_cikti_yolu != yeni_klasor / vlm_ad:
-            _siralama_csv_yayimla(vlm_ilk_n, vlm_cikti_yolu, bos_sutunlar=bos_vlm_sutunlari)
+            args.faz_kosusu = llt_fazlarini_yenile(args.fazlari_yenile, kutle, itki)
+            args.kutle = None
+        elif args.itki is not None:
+            raise ValueError("--itki, --fazlari-yenile ile kullanılır.")
+        tum_sirali, vlm_ilk_n = adaylari_degerlendir_ve_sirala(args)
+        kayit = dosya_yolu_coz(args.faz_kosusu or SCRIPT_DIR / KOSU_KAYDI_ADI)
+        cikti_yolu = dosya_yolu_coz(args.cikti or kayit.parent / "tum_adaylar_siralama.csv")
+        vlm_cikti_yolu = dosya_yolu_coz(args.vlm_cikti or kayit.parent / "vlm_ilk_500_aday.csv")
+        csv_yaz(tum_sirali, cikti_yolu)
+        bos_vlm_sutunlari = [*tum_sirali[0], "vlm_sira"] if tum_sirali else ()
+        csv_yaz(vlm_ilk_n, vlm_cikti_yolu, bos_sutunlar=bos_vlm_sutunlari)
     except (ValueError, OSError, csv.Error) as exc:
         print(f"HATA: {exc}", file=sys.stderr)
         return 2

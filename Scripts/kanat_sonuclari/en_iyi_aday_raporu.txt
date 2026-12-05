@@ -1,0 +1,92 @@
+EN İYİ TAMAMLANAN ADAY
+========================================================================
+Durum                 : DOGRULANMAMIS ADAY — POLAR KAPSAMI EKSIK, KOSULLU TAHMIN — SEYIR DUYARLILIK KONTROLU GECMEDI
+Tamamlanan aday       : 69
+Seçilen aday numarası : 67
+Kayıt zamanı          : 2026-12-04T20:44:39.214214+00:00
+
+GEOMETRİ — AÇIKLIK YÖNÜNDEKİ UZUNLUKLAR
+------------------------------------------------------------------------
+Toplam kanat açıklığı                     : 2.2820 m
+Yarı kanat açıklığı                       : 1.1410 m
+Orta dikdörtgen parça — TAM (sol+sağ)     : 0.9641 m
+Dikdörtgen bölge — bir yarı kanatta       : 0.4821 m
+Eliptik uç parça — HER BİRİ               : 0.6589 m
+Alan                                      : 0.6667 m²
+Kök veter                                 : 0.3333 m
+Uc veter                                  : 0.0596 m
+Uc Re — en dusuk ucus hizi                : 50000.0000
+Açıklık oranı AR                          : 7.8110
+Dikdörtgen oranı                          : 42.25 %
+
+SEYİR
+------------------------------------------------------------------------
+Hız                                       : 20.00000 m/s
+Trim hücum açısı                          : 2.89571 derece
+CL                                        : 0.57573
+Hedef CL                                  : 0.57593
+CD toplam                                 : 0.01994
+CDi — Fourier iz modeli                   : 0.01359
+CDp — profil                              : 0.00635
+e_span                                    : 0.99382
+L/D                                       : 28.87641
+Taşıma                                    : 90.19769 N
+Sürükleme                                 : 3.12358 N
+
+KALKIŞ / STALL
+------------------------------------------------------------------------
+İstenen stall hızı                        : 12.7673 m/s
+Temiz CLmax                               : 1.3629
+Flaplı CLmax                              : 1.4206
+Gereken CLmax                             : 1.4133
+Flaplı stall açısı                        : 9.3416 derece
+Kritik kesit konumu y                     : 0.4619 m
+
+KISITLAR VE SAYISAL KONTROLLER
+------------------------------------------------------------------------
+Orta parca kutu payi (m)                  : +0.535870  [SAĞLANDI]
+Tek uc parca kutu payi (m)                : +0.841083  [SAĞLANDI]
+Kalkis CLmax payi                         : +0.007363  [SAĞLANDI]
+Seyir yerel Cl emniyet payi               : +0.584336  [SAĞLANDI]
+Polar yakinsama payi                      : +0.000509  [SAĞLANDI]
+Fourier uyum payi                         : +0.019088  [SAĞLANDI]
+Fourier mod hassasiyet payi               : +0.019891  [SAĞLANDI]
+V_LOF hizinda rotasyon acisina kadar CL payi: +0.187473  [SAĞLANDI]
+Polar yakınsadı        : Evet
+Fourier kontrolü      : Geçti
+Polar aralığı dışı    : VAR
+Seyir duyarlılığı     : Geçmedi
+Kullanılan ağ         : 49 yarı kanat şeridi / 8 veter paneli
+
+SEÇİM VE YORUM
+------------------------------------------------------------------------
+Once model kisitlarini saglayanlar arasinda en dusuk CD; yoksa en az toplam kisit ihlali, sonra CD.
+Finalistler ince agda karsilastirildi. Global optimum garantisi yoktur.
+e_span düzlemsel iz modelidir; viskoz Oswald sayısı değildir.
+Uygun aday yoksa bu çıktı en az ihlalli adayı gösterir; uygun tasarım anlamına gelmez.
+
+POLAR DOSYALARI
+/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re50000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re100000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re150000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re200000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re250000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re300000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re350000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re400000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re450000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re500000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re550000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar/cr001sm-il_re600000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re50000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re100000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re150000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re200000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re250000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re300000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re350000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re400000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re450000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re500000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re550000.pol
+/workspaces/ATA_Sizing_Optimization/airfoils_polar_flap/cr001sm-il_flap_re600000.pol

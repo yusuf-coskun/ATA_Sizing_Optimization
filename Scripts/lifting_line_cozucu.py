@@ -22,15 +22,16 @@ Birlestirilmis En Iyi Ozellikler:
 from __future__ import annotations
 
 import argparse
-import contextlib
 import csv
-import io
 import logging
 import re
 import sys
+from copy import deepcopy
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
+from flap_konfigurasyonu import polar_flap_bilgisi
 
 
 # =================================== AYARLAR ===================================
@@ -81,12 +82,6 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 if str(PROJE_KLASORU) not in sys.path:
     sys.path.insert(0, str(PROJE_KLASORU))
-
-try:
-    with contextlib.redirect_stdout(io.StringIO()):
-        import kanat_boyutlandirma as kb
-except Exception:
-    kb = None
 
 POLAR_KLASORU = (
     PROJE_KLASORU / POLAR_KLASORU_ADI
@@ -421,9 +416,17 @@ def en_yakin_polar_sec(
 # -----------------------------------------------------------------------------
 # 3) LLT MATRİS ÇÖZÜCÜ VE REYNOLDS İNTERPOLASYONU
 # -----------------------------------------------------------------------------
-_llt_onbellek: dict[tuple[float, float, int], tuple[float, float, float]] = {}
-_yuzey_cozum_onbellek: dict[tuple[str, int, float], dict] = {}
+_llt_onbellek: dict[tuple[float, float, int, float, float], tuple[float, float, float]] = {}
+_yuzey_cozum_onbellek: dict[tuple, dict] = {}
 _kismi_flap_llt_onbellek: dict[tuple, dict] = {}
+
+
+def _profil_cozum_anahtari(prof: dict) -> tuple[float, float, float, float]:
+    """LLT eğrisini belirleyen kesit katsayıları."""
+    return (
+        float(prof["a0_rad"]), float(prof["alpha_L0_rad"]),
+        float(prof["cl_max_2d"]), float(prof["cl_min_2d"]),
+    )
 
 
 def llt_dikdortgen_kanat(
@@ -431,7 +434,7 @@ def llt_dikdortgen_kanat(
     a0_rad: float,
     n_terim: int = LLT_TERIM_SAYISI,
 ) -> tuple[float, float, float]:
-    anahtar = (round(float(ar), 6), round(float(a0_rad), 6), int(n_terim))
+    anahtar = (float(ar), float(a0_rad), int(n_terim), LLT_K_FUS, LLT_K_VISC)
     if anahtar in _llt_onbellek:
         return _llt_onbellek[anahtar]
 
@@ -494,27 +497,23 @@ def llt_kismi_flapli_kanat(
     oran_flap = max(0.0, min(1.0, float(oran_flap)))
     y_govde_orani = max(0.0, min(0.5, float(y_govde_orani)))
     gecis_yumusatma = max(0.0, float(gecis_yumusatma))
+    alfa_dizisi_deg = np.asarray(alfa_dizisi_deg, dtype=float)
 
     anahtar = (
-        round(float(ar), 6),
-        round(float(prof_flapsiz["a0_rad"]), 6),
-        round(float(prof_flapsiz["alpha_L0_rad"]), 6),
-        round(float(prof_flapsiz["cl_max_2d"]), 6),
-        round(float(prof_flapsiz["cl_min_2d"]), 6),
-        round(float(prof_flapli["a0_rad"]), 6),
-        round(float(prof_flapli["alpha_L0_rad"]), 6),
-        round(float(prof_flapli["cl_max_2d"]), 6),
-        round(float(prof_flapli["cl_min_2d"]), 6),
-        round(oran_flap, 6),
-        round(y_govde_orani, 6),
-        round(gecis_yumusatma, 6),
+        float(ar),
+        _profil_cozum_anahtari(prof_flapsiz),
+        _profil_cozum_anahtari(prof_flapli),
+        oran_flap,
+        y_govde_orani,
+        gecis_yumusatma,
         int(n_terim),
-        len(alfa_dizisi_deg),
-        float(alfa_dizisi_deg[0]),
-        float(alfa_dizisi_deg[-1]),
+        LLT_K_FUS,
+        LLT_K_VISC,
+        SEYIR_ALPHA_DEG,
+        tuple(alfa_dizisi_deg),
     )
     if anahtar in _kismi_flap_llt_onbellek:
-        return _kismi_flap_llt_onbellek[anahtar]
+        return deepcopy(_kismi_flap_llt_onbellek[anahtar])
 
     i = np.arange(1, n_terim + 1, dtype=float)
     theta = i * np.pi / (2.0 * n_terim)  # (0, pi/2], pi/2 = kanat koku, 0 -> kanat ucu
@@ -639,7 +638,7 @@ def llt_kismi_flapli_kanat(
         "e_oswald_etkin_dizisi": e_etkin_dizisi,
         "CL_seyir": float(np.interp(SEYIR_ALPHA_DEG, alfa_dizisi_deg, cl_dizisi)),
     }
-    _kismi_flap_llt_onbellek[anahtar] = sonuc
+    _kismi_flap_llt_onbellek[anahtar] = deepcopy(sonuc)
     return sonuc
 
 
@@ -655,9 +654,18 @@ def yuzey_coklu_aci_coz(
             f"{prof.get('gecersizlik_nedeni', '')}"
         )
 
-    onbellek_anahtari = (prof["profil_adi"].lower(), int(re_polar), round(float(ar), 6))
+    alfa_dizisi_deg = np.asarray(alfa_dizisi_deg, dtype=float)
+    onbellek_anahtari = (
+        int(re_polar), float(ar), _profil_cozum_anahtari(prof),
+        float(prof.get("a0_ham_rad", prof["a0_rad"])),
+        float(prof["alpha_L0_deg"]),
+        bool(prof.get("a0_duzeltildi", False)),
+        bool(prof.get("stall_tepesi_gorulmedi", False)),
+        LLT_K_FUS, LLT_K_VISC, SEYIR_ALPHA_DEG,
+        tuple(alfa_dizisi_deg),
+    )
     if onbellek_anahtari in _yuzey_cozum_onbellek:
-        return _yuzey_cozum_onbellek[onbellek_anahtari]
+        return deepcopy(_yuzey_cozum_onbellek[onbellek_anahtari])
 
     cl_a, e, k_clmax_llt = llt_dikdortgen_kanat(ar, prof["a0_rad"])
     cl_a_deg = float(np.deg2rad(cl_a))
@@ -687,10 +695,10 @@ def yuzey_coklu_aci_coz(
         "e_oswald": float(e),
         "CL_seyir": float(np.interp(SEYIR_ALPHA_DEG, alfa_dizisi_deg, cl_dizisi)),
         "CL_max_3d_tahmini": float(cl_max_3d),
-        "alfa_dizisi_deg": alfa_dizisi_deg,
+        "alfa_dizisi_deg": alfa_dizisi_deg.copy(),
         "CL_dizisi": cl_dizisi,
     }
-    _yuzey_cozum_onbellek[onbellek_anahtari] = sonuc
+    _yuzey_cozum_onbellek[onbellek_anahtari] = deepcopy(sonuc)
     return sonuc
 
 
@@ -964,7 +972,7 @@ def kuyruk_csv_coz(profil: str, ar: float, hedef: float, indeks: dict, alt_sinir
 
 def csv_yaz(satirlar: list[dict], dosya_yolu: Path) -> None:
     if not satirlar:
-        return
+        raise ValueError(f"LLT sonucu boş, CSV yazılmadı: {dosya_yolu}")
     dosya_yolu.parent.mkdir(parents=True, exist_ok=True)
     with dosya_yolu.open("w", newline="", encoding="utf-8-sig") as f:
         yazici = csv.DictWriter(f, fieldnames=list(satirlar[0].keys()))
@@ -972,24 +980,28 @@ def csv_yaz(satirlar: list[dict], dosya_yolu: Path) -> None:
         yazici.writerows(satirlar)
 
 
-def adaylari_yukle(csv_adi: str, flapli_mi: bool = False) -> list[dict]:
-    olasi_yollar = [
-        PROJE_KLASORU / "kanat_kuyruk_govde_kutleli.csv",
-        SCRIPT_DIR / "kanat_kuyruk_govde_kutleli.csv",
-        PROJE_KLASORU / csv_adi,
-        SCRIPT_DIR / csv_adi,
-    ]
-    for yol in olasi_yollar:
-        if yol.exists() and yol.stat().st_size > 0:
-            with yol.open("r", encoding="utf-8-sig", newline="") as f:
-                return list(csv.DictReader(f))
-
-    if kb is not None:
-        if flapli_mi and hasattr(kb, "flapli_aday_kombinasyonlari_uretir"):
-            return kb.flapli_aday_kombinasyonlari_uretir()
-        if hasattr(kb, "aday_kombinasyonlari_uretir"):
-            return kb.aday_kombinasyonlari_uretir()
-    return []
+def adaylari_yukle(
+    csv_adi: str, flapli_mi: bool = False, *, aday_csv: Path | None = None,
+) -> list[dict]:
+    """Açık yol verildiyse yalnız onu, aksi halde mevcut aday tablolarını kullan."""
+    if aday_csv is not None:
+        olasi_yollar = [Path(aday_csv).resolve()]
+    else:
+        adlar = ["kanat_kuyruk_govde_kutleli.csv", csv_adi]
+        if flapli_mi and csv_adi == FLAPLI_ADAY_CSV_ADI:
+            adlar.append("kanat_kuyruk_adayları_flapli.csv")
+        olasi_yollar = [dizin / ad for ad in adlar for dizin in (PROJE_KLASORU, SCRIPT_DIR)]
+    for yol in dict.fromkeys(olasi_yollar):
+        if not yol.is_file():
+            continue
+        with yol.open("r", encoding="utf-8-sig", newline="") as f:
+            satirlar = list(csv.DictReader(f))
+        if not satirlar:
+            raise ValueError(f"Aday CSV'sinde veri satırı yok: {yol}")
+        logger.info("Aday girdisi: %s (%d satır)", yol, len(satirlar))
+        return satirlar
+    aranan = ", ".join(map(str, dict.fromkeys(olasi_yollar)))
+    raise FileNotFoundError(f"Aday CSV'si bulunamadı. Aranan yollar: {aranan}")
 
 
 def flapsiz_adaylari_coz_ve_yaz(
@@ -1000,6 +1012,7 @@ def flapsiz_adaylari_coz_ve_yaz(
 ) -> tuple[int, int]:
     aday_re_satirlari: list[dict] = []
     toplam_tum_satir = 0
+    polar_bilgisi = polar_flap_bilgisi(False)
 
     for idx, aday in enumerate(adaylar, start=1):
         profil_adi = Path(str(aday.get("kanat_airfoil") or aday.get("profil"))).stem.strip()
@@ -1029,6 +1042,7 @@ def flapsiz_adaylari_coz_ve_yaz(
             cl_dizisi = kanat_cozum["CL_dizisi"]
             for k, alfa_deg in enumerate(ALFA_DIZISI_DEG):
                 aday_re_satirlari.append({
+                    **polar_bilgisi,
                     **{key: aday.get(key, "") for key in ("temel_aday_id", "konfigurasyon_id", "pervane")},
                     "aday_no": idx,
                     "hiz_ms": hiz_ms,
@@ -1086,6 +1100,7 @@ def flapli_adaylari_coz_ve_yaz(
 ) -> tuple[int, int]:
     aday_re_satirlari: list[dict] = []
     toplam_tum_satir = 0
+    polar_bilgisi = polar_flap_bilgisi(True)
 
     for idx, aday in enumerate(adaylar, start=1):
         profil_adi = Path(str(aday.get("kanat_airfoil") or aday.get("profil"))).stem.strip()
@@ -1136,6 +1151,7 @@ def flapli_adaylari_coz_ve_yaz(
 
             for k, alfa_deg in enumerate(ALFA_DIZISI_DEG):
                 aday_re_satirlari.append({
+                    **polar_bilgisi,
                     **{key: aday.get(key, "") for key in ("temel_aday_id", "konfigurasyon_id", "pervane")},
                     "aday_no": idx,
                     "hiz_ms": hiz_ms,
@@ -1202,40 +1218,54 @@ def flapli_adaylari_coz_ve_yaz(
     return toplam_tum_satir, len(aday_re_satirlari)
 
 
-def main(argv=None) -> None:
+def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cikti-klasoru", type=Path, default=SCRIPT_DIR)
+    parser.add_argument("--aday-csv", type=Path, help="İki LLT modu için kullanılacak aday CSV'si.")
     args = parser.parse_args(argv)
 
     GECERSIZ_POLAR_KAYITLARI.clear()
 
-    print("(1) 2B polar klasorleri indeksleniyor (sadece CL verileri)...")
-    flapsiz_indeks = polar_klasorunu_indeksle(POLAR_KLASORU)
-    flapli_indeks = polar_klasorunu_indeksle(FLAP_POLAR_KLASORU)
-    print(f"  - {POLAR_KLASORU.name}: {len(flapsiz_indeks)} anahtar indekslendi.")
-    print(f"  - {FLAP_POLAR_KLASORU.name}: {len(flapli_indeks)} flapli anahtar indekslendi.")
-    if GECERSIZ_POLAR_KAYITLARI:
-        yol_log = args.cikti_klasoru / GECERSIZ_POLAR_LOG_ADI
-        gecersiz_polar_logunu_yaz(yol_log)
-        print(f"  - [UYARI] {len(GECERSIZ_POLAR_KAYITLARI)} adet gecersiz_polar tespit edildi -> {yol_log}")
-
-    print("\n(2) Flapsiz kanat + kuyruk adaylari LLT ile cozuluyor (-5..20 derece, coklu Reynolds)...")
-    flapsiz_adaylar = adaylari_yukle(FLAPSIZ_ADAY_CSV_ADI, flapli_mi=False)
     yol_flapsiz_aday = args.cikti_klasoru / "llt_flapsiz_coklu_re.csv"
-    _, n_aday_flapsiz = flapsiz_adaylari_coz_ve_yaz(
-        flapsiz_adaylar, flapsiz_indeks, None, yol_flapsiz_aday
-    )
-    print(f"  - Kaydedildi: {yol_flapsiz_aday} ({n_aday_flapsiz} satir)")
-
-    print("\n(3) Flapli kanat + kuyruk adaylari kesit tanimli LLT ile cozuluyor (-5..20 derece, coklu Reynolds)...")
-    flapli_adaylar = adaylari_yukle(FLAPLI_ADAY_CSV_ADI, flapli_mi=True)
     yol_flapli_aday = args.cikti_klasoru / "llt_flapli_coklu_re.csv"
-    _, n_aday_flapli = flapli_adaylari_coz_ve_yaz(
-        flapli_adaylar, flapsiz_indeks, flapli_indeks, None, yol_flapli_aday
-    )
+    try:
+        print("(1) Aday CSV'leri ve 2B polarlar yükleniyor...")
+        flapsiz_adaylar = adaylari_yukle(FLAPSIZ_ADAY_CSV_ADI, aday_csv=args.aday_csv)
+        flapli_adaylar = (
+            flapsiz_adaylar if args.aday_csv is not None
+            else adaylari_yukle(FLAPLI_ADAY_CSV_ADI, flapli_mi=True)
+        )
+        flapsiz_indeks = polar_klasorunu_indeksle(POLAR_KLASORU)
+        flapli_indeks = polar_klasorunu_indeksle(FLAP_POLAR_KLASORU)
+        print(f"  - {POLAR_KLASORU.name}: {len(flapsiz_indeks)} anahtar indekslendi.")
+        print(f"  - {FLAP_POLAR_KLASORU.name}: {len(flapli_indeks)} flapli anahtar indekslendi.")
+        if GECERSIZ_POLAR_KAYITLARI:
+            yol_log = args.cikti_klasoru / GECERSIZ_POLAR_LOG_ADI
+            gecersiz_polar_logunu_yaz(yol_log)
+            print(f"  - [UYARI] {len(GECERSIZ_POLAR_KAYITLARI)} adet gecersiz_polar tespit edildi -> {yol_log}")
+
+        args.cikti_klasoru.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(prefix="llt_", dir=args.cikti_klasoru) as gecici:
+            gecici_flapsiz = Path(gecici) / yol_flapsiz_aday.name
+            gecici_flapli = Path(gecici) / yol_flapli_aday.name
+            print("\n(2) Flapsiz kanat + kuyruk adaylari LLT ile cozuluyor (-5..20 derece, coklu Reynolds)...")
+            _, n_aday_flapsiz = flapsiz_adaylari_coz_ve_yaz(
+                flapsiz_adaylar, flapsiz_indeks, None, gecici_flapsiz
+            )
+            print("\n(3) Flapli kanat + kuyruk adaylari kesit tanimli LLT ile cozuluyor (-5..20 derece, coklu Reynolds)...")
+            _, n_aday_flapli = flapli_adaylari_coz_ve_yaz(
+                flapli_adaylar, flapsiz_indeks, flapli_indeks, None, gecici_flapli
+            )
+            gecici_flapsiz.replace(yol_flapsiz_aday)
+            gecici_flapli.replace(yol_flapli_aday)
+    except (OSError, ValueError, RuntimeError, KeyError, csv.Error) as exc:
+        print(f"HATA: {exc}", file=sys.stderr)
+        return 1
+    print(f"  - Kaydedildi: {yol_flapsiz_aday} ({n_aday_flapsiz} satir)")
     print(f"  - Kaydedildi: {yol_flapli_aday} ({n_aday_flapli} satir)")
     print("\nIslem basariyla tamamlandi!")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

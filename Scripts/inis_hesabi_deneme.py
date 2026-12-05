@@ -35,6 +35,10 @@ if str(PROJE_KLASORU) not in sys.path:
 
 from aday_pervane import csv_yaz, kimlik_alanlari, performans_adaylarini_hazirla
 from llt_csv_okuyucu import LLTError, LLTTable, cl_at_alpha, kanat_cdi_hesapla, kuyruk_cl_hesapla, kuyruk_cdi_hesapla
+from flap_konfigurasyonu import (
+    FLAP_SAPMA_DEG, FLAP_VETER_ORANI, flapli_konfigurasyon_mu,
+    polar_flap_bilgisi, polar_flap_geometrisini_dogrula,
+)
 from tirmanis_hesabi import ModelError as TirmanisModelError
 from tirmanis_hesabi import calc_cd0, find_drag, wing_key
 
@@ -134,16 +138,15 @@ def solve_landing_for_mass(
     cw = aday_degeri_al(aday, "c_root_w_m", "c_w_m")
     arw = aday_degeri_al(aday, "AR_w")
     arh = aday_degeri_al(aday, "AR_HT", "AR_h", varsayilan=4.0)
-    b_flap = aday_degeri_al(aday, "b_flap_m", varsayilan=min(args.b_flap_m, bw))
+    table = llt_cache["_csv"]
+    b_flap = aday_degeri_al(aday, "b_flap_m", varsayilan=min(args.b_flap_m, bw)) if table.flapped else 0.0
     aero_aday = {**aday, "b_flap_m": b_flap}
-
-    flap_table = llt_cache["_csv_flap"]
     flap_local_cache: dict = {}
 
     def state_at_re(re_val: float):
         if re_val not in flap_local_cache:
             velocity = re_val * args.mu / (args.rho * cw)
-            flap_local_cache[re_val] = flap_table.values_for(aero_aday, velocity, args.rho, args.mu, args.llt_re_kontrol)
+            flap_local_cache[re_val] = table.values_for(aero_aday, velocity, args.rho, args.mu, args.llt_re_kontrol)
         return flap_local_cache[re_val]
 
     # 1) Havada Yaklasma ve Teker Koyma: Flapli Inis Stall Hizi (V_S0)
@@ -168,7 +171,7 @@ def solve_landing_for_mass(
     v_eff = v_td / math.sqrt(2.0)    # Gudmundsson Denklem (23-16) etkin ortalama hiz
 
     # 2) Yer Kosusu Aerodinamigi: Tum Surec Boyunca Flaplar Acik (llt_flapli_coklu_re.csv + openvsp_llt_flapli)
-    drag_row = find_drag(aday, llt_cache["_drag_flap"].get(wing_key(aday), []))
+    drag_row = find_drag(aday, llt_cache["_drag"].get(wing_key(aday), []))
     cd0_info = calc_cd0(aday, drag_row, v_eff, args.rho, args.mu)
     wing_eff, tail_eff, llt_meta, _ = state_at_re(cd0_info["Re_w"])
     llt_meta = dict(llt_meta)
@@ -201,11 +204,11 @@ def solve_landing_for_mass(
     cd0_flap_ek = hesapla_plain_flap_ek_cd0(
         b_w_m=bw,
         b_flap_m=b_flap,
-        cf_c=args.flap_veter_orani,
-        delta_f_deg=args.flap_acisi_deg,
+        cf_c=FLAP_VETER_ORANI,
+        delta_f_deg=FLAP_SAPMA_DEG,
         model=args.flap_drag_modeli,
         manuel_ek=args.cd_flap_ek,
-    )
+    ) if table.flapped else 0.0
     cd_ldg = cd0_info["CD0_toplam"] + cd0_flap_ek + args.cd_ldg + cdi_ldg
 
     # 3) Referans Yaklasma ve Flare (Denklem 23-9..23-13, SI birimlerinde)
@@ -322,32 +325,33 @@ def solve_landing_for_mass(
 
 
 def calculate(mass_rows: list[dict], args) -> list[dict]:
+    flapli = flapli_konfigurasyon_mu(args.flap_acisi_deg, args.flap_veter_orani, args.cd_flap_ek)
+    polar_bilgisi = polar_flap_bilgisi(flapli)
     mass_rows = performans_adaylarini_hazirla(mass_rows, args.pervane)
-    llt_flap_path = resolve_input(args.llt_flap, ["llt_flapli_coklu_re.csv"])
-    flap_table = LLTTable.read(llt_flap_path, flapped=True)
-    drag_flap = read_csv(
-        resolve_input(
-            args.drag_flap,
-            ["openvsp_llt_flapli_aday_ozet.csv", "openvsp_llt_flapli_polar_detay.csv"],
-        )
+    mod = "flapli" if flapli else "flapsiz"
+    llt_path = resolve_input(args.llt_flap if flapli else args.llt_flapsiz, [f"llt_{mod}_coklu_re.csv"])
+    table = LLTTable.read(llt_path, flapped=flapli, flap_dogrula=True)
+    drag_path = resolve_input(
+        args.drag_flap if flapli else args.drag_flapsiz,
+        [f"openvsp_llt_{mod}_aday_ozet.csv", f"openvsp_llt_{mod}_polar_detay.csv"],
     )
+    drag_rows = read_csv(drag_path)
+    polar_flap_geometrisini_dogrula(drag_rows, drag_path, flapli)
 
-    drag_flap_idx: dict = {}
-    for row in drag_flap:
-        drag_flap_idx.setdefault(wing_key(row), []).append(row)
+    drag_index: dict = {}
+    for row in drag_rows:
+        drag_index.setdefault(wing_key(row), []).append(row)
 
-    llt_cache = {
-        "_csv_flap": flap_table,
-        "_drag_flap": drag_flap_idx,
-    }
+    llt_cache = {"_csv": table, "_drag": drag_index}
     base_landing_cache: dict[str, dict | Exception] = {}
 
     output = []
     for index, mass in enumerate(mass_rows, 1):
         kanat_profil = Path(str(mass.get("kanat_airfoil") or mass.get("profil") or "")).stem.strip()
-        flap_profil = f"{kanat_profil}_flap" if kanat_profil else ""
+        flap_profil = f"{kanat_profil}_flap" if kanat_profil and flapli else ""
         out = {
             **kimlik_alanlari(mass),
+            **polar_bilgisi,
             "aday_no": index,
             "kanat_airfoil": kanat_profil,
             "flap_airfoil": flap_profil,
@@ -369,8 +373,8 @@ def calculate(mass_rows: list[dict], args) -> list[dict]:
             "hedef_mesafe_m": args.hedef_mesafe,
         }
         try:
-            if not flap_profil:
-                raise ModelError("flap_bulunamadi", "Adayda kanat_airfoil bos.")
+            if not kanat_profil:
+                raise ModelError("profil_bulunamadi", "Adayda kanat_airfoil bos.")
 
             validate_geometry_consistency(mass)
             m_yuklu = number(mass, "total_kutle_kg", True) + args.ek_cihaz_kutlesi_kg
@@ -386,7 +390,7 @@ def calculate(mass_rows: list[dict], args) -> list[dict]:
             sw = aday_degeri_al(mass, "S_w_m2")
             bw = aday_degeri_al(mass, "b_w_m")
             l_govde = aday_degeri_al(mass, "govde_uzunlugu_m", varsayilan=1.2)
-            b_flap = aday_degeri_al(mass, "b_flap_m", varsayilan=min(args.b_flap_m, bw))
+            b_flap = aday_degeri_al(mass, "b_flap_m", varsayilan=min(args.b_flap_m, bw)) if flapli else 0.0
 
             out.update(
                 kutle_inis_susuz_kg=m_susuz,
@@ -394,8 +398,8 @@ def calculate(mass_rows: list[dict], args) -> list[dict]:
                 b_w_m=bw,
                 b_flap_m=b_flap,
                 flap_aciklik_orani=b_flap / bw,
-                flap_veter_orani=args.flap_veter_orani,
-                flap_acisi_deg=args.flap_acisi_deg,
+                flap_veter_orani=FLAP_VETER_ORANI,
+                flap_acisi_deg=polar_bilgisi["polar_flap_acisi_deg"],
                 AR_w=aday_degeri_al(mass, "AR_w"),
                 L_govde_m=l_govde,
                 govde_aday_no=mass.get("govde_aday_no", ""),
@@ -507,8 +511,8 @@ def main(argv=None):
         ("kuyruk-oturma", 0.0),
         ("h-kanat", 0.0),
         ("b-flap-m", 1.0),          # 1.0 metre toplam plain flap acikligi
-        ("flap-veter-orani", 0.30), # %30 veter (cf / c = 0.30)
-        ("flap-acisi-deg", 30.0),   # 30 derece plain flap sapma acisi
+        ("flap-veter-orani", FLAP_VETER_ORANI),
+        ("flap-acisi-deg", FLAP_SAPMA_DEG),
         ("cd-ldg", 0.0),
         ("cd-flap-ek", 0.0),        # Model uzerine eklenecek manuel ekstra terim
         ("itki-rolanti-n", 0.0),
@@ -538,7 +542,7 @@ def main(argv=None):
         counts: dict[str, int] = {}
         for row in output:
             counts[row["durum"]] = counts.get(row["durum"], 0) + 1
-        print(f"{len(output)} flapli/frensiz yer kosulu inis adayi yazildi: {args.cikti.resolve()}")
+        print(f"{len(output)} frensiz yer kosulu inis adayi yazildi: {args.cikti.resolve()}")
         print("Durumlar: " + ", ".join(f"{k}={v}" for k, v in counts.items()))
         return 0
     except (OSError, ValueError, KeyError) as exc:
