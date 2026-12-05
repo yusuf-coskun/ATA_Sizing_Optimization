@@ -1,0 +1,9 @@
+dagitim/
+veri[0-9]*/
+sonuc[0-9]*/
+*.zip
+tümsonuçlar/
+nihai/
+tmp*/
+__pycache__/
+test.log
