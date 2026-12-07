@@ -3,6 +3,7 @@ from ortak import DIZIN, SCRIPTS, KUTLE, ID, ITKI, ana, bol, calistir, birlestir
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
+from unittest.mock import patch
 
 
 def reddet(kok, mesaj):
@@ -60,7 +61,19 @@ def dene():
             uye = kok / str(i)
             with ZipFile(kok / "dagitim" / f"veri{i}.zip") as z:
                 z.extractall(uye)
-            calistir(uye)
+            if i == 2:
+                with patch("ortak.paket", side_effect=OSError("ZIP kesildi")):
+                    try:
+                        calistir(uye)
+                    except OSError as hata:
+                        assert str(hata) == "ZIP kesildi"
+                    else:
+                        raise AssertionError("ZIP hatası bekleniyordu")
+                assert not (uye / f"sonuc{i}.zip").exists()
+                with patch.object(ana, "llt_fazlarini_yenile", side_effect=AssertionError("Tekrar hesaplandı")):
+                    calistir(uye)
+            else:
+                calistir(uye)
             with ZipFile(uye / f"sonuc{i}.zip") as z:
                 z.extractall(kok / "tümsonuçlar")
             if i == 2:
@@ -91,6 +104,15 @@ def dene():
             for x, y in zip(a, b):
                 assert x == y, {k: (x[k], y.get(k)) for k in x if x[k] != y.get(k)}
             print(ad, len(a), "satır, tüm alanlar eşleşti.")
+        (kok / "nihai").rename(kok / "ilk_nihai")
+        tirmanis = ana.csv_oku(yollar["tirmanis"])
+        tirmanis[0]["durum"] = "veri_araligi_disinda"
+        ana.csv_yaz(tirmanis, yollar["tirmanis"])
+        ana.faz_kosusu_kaydet(yollar)
+        birlestir(kok)
+        sonuc = ana.csv_oku(kok / "nihai" / "tum_adaylar_siralama.csv")
+        assert len(sonuc) == len(adaylar)
+        assert next(r for r in sonuc if r[ID] == tirmanis[0][ID])["tirmanis_uygunluk_durumu"] == "veri_eksik"
 
 
 def test_zip():

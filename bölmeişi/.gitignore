@@ -1,6 +1,7 @@
 dagitim/
 veri[0-9]*/
 sonuc[0-9]*/
+ara_sonuc[0-9]*/
 *.zip
 tümsonuçlar/
 nihai/

@@ -206,7 +206,7 @@ Terminalde uzun bir hata dökümü varsa en alttaki açıklamayı oku. Yardım i
 | `Aday girdisi değişmiş` veya CSV koşuyla eşleşmiyor | İlgili klasörü arşivleyip orijinal ZIP’i yeniden aç. CSV veya JSON içeriğini elle düzeltme. |
 | `Eksik` veya `beklenmeyen` | İstenen sonuç klasörünü ekle. Fazladan ZIP, kopya veya yanlış adlı klasörü dışarı taşı. |
 | `koşu/parça uyuşmuyor` | Aynı numara farklı bir dağıtıma ait olabilir. Üyeden elindeki planla aynı dağıtıma ait sonucu iste. |
-| `yabancı/tekrarlı`, eksik aday, `veri hatası` veya `eksik hesap` | Mesajdaki fazı, parçayı ve ID’yi incele. Girdinin ortak tablolarda karşılığı olduğunu kontrol et. Sorunu giderip ilgili parçayı tekrar hesapla. Ortak kod veya veri değişecekse tüm dağıtımı yenile. |
+| `yabancı/tekrarlı`, eksik aday veya `veri hatası` | Mesajdaki fazı, parçayı ve ID’yi incele. Girdinin ortak tablolarda karşılığı olduğunu kontrol et. Ortak kod veya veri değişecekse tüm dağıtımı yenile. |
 | `plan.json` kayıp | İlk dağıtımın planını yedekten geri getir. Yeni `bol.py` çalıştırması eski planın yerine geçmez. |
 
 Kalkış mesafe sınırının aşılması gibi bir **kısıt ihlali** geçerli bir sonuçtur. Adayı silme. Bir fazın kaydının kaybolması veya hesabın veri hatası vermesi ise araştırılmalıdır. Birleştirme hata verirse önceki koşunun listesini yeni sonuç diye teslim etme.
