@@ -47,7 +47,7 @@ def ortam():
                 SCRIPTS / "sabitler.txt", SCRIPTS / "llt_flapli_coklu_re.csv",
                 SCRIPTS / "llt_flapsiz_coklu_re.csv"]
     dosyalar += [DIZIN.parent / ("openvsp_llt_" + ad + ".csv") for ad in
-                 ("flapli_aday_ozet", "flapsiz_aday_ozet", "flapsiz_polar_detay")]
+                 ("flapli_aday_ozet", "flapsiz_aday_ozet")]
     return {p.relative_to(DIZIN.parent).as_posix(): ozet(p, True) for p in dosyalar}
 
 
@@ -57,9 +57,8 @@ def ortam_kontrol(beklenen):
     kontrol(not fark, f"Kod, ayar veya ortak veri farklı: {fark}")
 
 
-def paket(klasor, hedef=None):
-    if hedef is None:
-        hedef = klasor.with_suffix(".zip")
+def paket(klasor):
+    hedef = klasor.with_suffix(".zip")
     with ZipFile(hedef, "x", ZIP_DEFLATED) as z:
         for p in klasor.iterdir():
             z.write(p, p.relative_to(klasor.parent).as_posix())
@@ -124,36 +123,25 @@ def calistir(kok):
     kontrol(veri.name == "veri" + bilgi["parca"] and bilgi["ayar"] == "LLT-varsayilan",
             "Parça adı veya ayar yanlış.")
     hedef = kok / ("sonuc" + bilgi["parca"])
-    zip_yolu = hedef.with_suffix(".zip")
-    yeni(zip_yolu)
+    yeni(hedef)
+    yeni(hedef.with_suffix(".zip"))
     ortam_kontrol(bilgi["ortam"])
     kontrol(ozet(veri / KUTLE) == bilgi["kutle"], "Aday girdisi değişmiş.")
-    ara = kok / ("ara_" + hedef.name)
-    kimlik = ara / "parca.json"
-    if not ara.exists():
-        yeni(hedef)
-        ara.mkdir()
-        yaz(kimlik, bilgi)
-    kontrol(oku(kimlik) == bilgi, f"Eski koşunun ara sonuçlarını arşivleyin: {ara}")
-    sonuc = hedef if hedef.exists() else ara / hedef.name
-    if not sonuc.exists():
+    with tempfile.TemporaryDirectory(dir=kok) as tmp:
+        sonuc = Path(tmp) / hedef.name
         ana.llt_fazlarini_yenile(sonuc, veri / KUTLE, ITKI)
-    ortam_kontrol(bilgi["ortam"])
-    if not (sonuc / "parca.json").exists() and sonuc != hedef:
+        ortam_kontrol(bilgi["ortam"])
         yaz(sonuc / "parca.json", bilgi)
-    for _ in sonuclari_oku(sonuc, bilgi):
-        pass
-    for p in sonuc.iterdir():
-        if p.name not in (*ana.FAZ_DOSYALARI.values(), ana.KOSU_KAYDI_ADI, "parca.json"):
-            p.unlink()
-    with tempfile.TemporaryDirectory(dir=ara) as tmp:
-        arsiv = paket(sonuc, Path(tmp) / zip_yolu.name)
-        if sonuc != hedef:
-            sonuc.rename(hedef)
-        arsiv.rename(zip_yolu)
-    kimlik.unlink()
-    ara.rmdir()
-    print(f"Gönderilecek dosya: {zip_yolu}")
+        for _ in sonuclari_oku(sonuc, bilgi):
+            pass
+        # Saniyelik dökümler ve ortak itki tablosu sıralamada kullanılmaz.
+        for p in sonuc.iterdir():
+            if p.name not in (*ana.FAZ_DOSYALARI.values(), ana.KOSU_KAYDI_ADI, "parca.json"):
+                p.unlink()
+        arsiv = paket(sonuc)
+        sonuc.rename(hedef)
+        arsiv.rename(kok / arsiv.name)
+    print(f"Gönderilecek dosya: {kok / arsiv.name}")
 
 
 def kalkis_puanlarini_yenile(rows):
@@ -210,6 +198,10 @@ def birlestir(kok):
         kayit = ana.faz_kosusu_kaydet(yollar)
         sirali, vlm = ana.adaylari_degerlendir_ve_sirala(
             ana.argumanlari_coz(["--faz-kosusu", str(kayit)]))
+        for r in sirali:
+            eksik = [f for f in yollar if r.get(f + "_uygunluk_durumu") == "veri_eksik"]
+            kontrol(not eksik and r["gorev_uygunluk_durumu"] != "veri_eksik",
+                    f"{sahip[r[ID]]}: {r[ID]} eksik hesap {eksik}")
         ana.csv_yaz(sirali, cikti / "tum_adaylar_siralama.csv")
         ana.csv_yaz(vlm, cikti / "vlm_ilk_500_aday.csv", bos_sutunlar=[*sirali[0], "vlm_sira"])
         yaz(cikti / "plan.json", plan)

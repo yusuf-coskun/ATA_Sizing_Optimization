@@ -114,7 +114,7 @@ def _csv_yolu(acik_yol, varsayilan, gerekli=True):
 
 def load_all_databases(llt_csv_path=None, *, itki_path=None, drag_path=None, kutle_path=None):
     itki = _csv_yolu(itki_path, SCRIPT_DIR / "itki_tablosu.csv")
-    drag = _csv_yolu(drag_path, REPO_ROOT / "openvsp_llt_flapsiz_polar_detay.csv")
+    drag = _csv_yolu(drag_path, REPO_ROOT / "openvsp_llt_flapsiz_aday_ozet.csv")
     llt = _csv_yolu(llt_csv_path, SCRIPT_DIR / "llt_flapsiz_coklu_re.csv")
     kutle = _csv_yolu(kutle_path, SCRIPT_DIR / "kanat_kuyruk_govde_kutleli.csv")
     return (

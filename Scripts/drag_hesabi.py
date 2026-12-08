@@ -7,13 +7,17 @@ Yeni '<kanat_airfoil>_flap.dat' adlandırma standardına göre güncellenmiştir
 """
 from __future__ import annotations
 
+import argparse
 import contextlib
 import csv
 import io
 import math
 import re
 import sys
+from collections.abc import Iterable
+from itertools import chain
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -34,7 +38,6 @@ except Exception:
 
 import lifting_line_cozucu as llt
 from llt_csv_okuyucu import kanat_cdi_hesapla
-from flap_konfigurasyonu import polar_flap_bilgisi
 
 AIRFOIL_KLASORU = (
     PROJE_KLASORU / "airfoils"
@@ -322,19 +325,82 @@ def aday_cd0_hesapla(
     )
 
 
-def csv_yaz(satirlar: list[dict], yol: Path) -> None:
-    if not satirlar:
-        return
+def csv_yaz(satirlar: Iterable[dict], yol: Path) -> int:
+    satirlar = iter(satirlar)
+    ilk = next(satirlar, None)
+    if ilk is None:
+        return 0
     yol.parent.mkdir(parents=True, exist_ok=True)
     with yol.open("w", newline="", encoding="utf-8-sig") as f:
-        y = csv.DictWriter(f, fieldnames=list(satirlar[0].keys()))
+        y = csv.DictWriter(f, fieldnames=list(ilk))
         y.writeheader()
-        for s in satirlar:
+        for adet, s in enumerate(chain((ilk,), satirlar), 1):
             y.writerow({k: (round(v, 5) if isinstance(v, float) else v) for k, v in s.items()})
+    return adet
+
+
+def _cd0_satiri(aday: dict, no: int, v_ref: float, flapli_mi: bool) -> tuple[dict, float]:
+    kanat_profil = Path(str(aday.get("kanat_airfoil") or aday.get("profil"))).stem.strip()
+    kuyruk_profil = Path(str(aday.get("kuyruk_airfoil") or aday.get("ht_airfoil") or "naca0010")).stem.strip()
+    flap_profil = f"{kanat_profil}_flap" if flapli_mi else ""
+
+    b_w = llt.aday_degeri_al(aday, "b_w_m")
+    AR_w = llt.aday_degeri_al(aday, "AR_w")
+    S_w = llt.aday_degeri_al(aday, "S_w_m2")
+    c_w = llt.aday_degeri_al(aday, "c_root_w_m", "c_w_m")
+    b_flap = llt.aday_degeri_al(aday, "b_flap_m", varsayilan=min(1.0, b_w))
+    oran_flap = b_flap / b_w
+
+    S_HT = llt.aday_degeri_al(aday, "S_HT_m2", "S_h_m2")
+    b_HT = llt.aday_degeri_al(aday, "b_HT_m", "b_h_m")
+    c_HT = llt.aday_degeri_al(aday, "c_root_HT_m", "c_root_h_m", "c_HT_m")
+
+    S_VT = llt.aday_degeri_al(aday, "S_VT_m2", "S_v_m2")
+    h_VT = llt.aday_degeri_al(aday, "h_VT_m", "b_v_m")
+    c_VT = llt.aday_degeri_al(aday, "c_root_VT_m", "c_root_v_m", "c_VT_m")
+    tail_arm = llt.aday_degeri_al(aday, "tail_arm_m", "l_h_m", varsayilan=0.85)
+
+    L_govde, D_govde, _ = govde_ozelliklerini_bul(aday)
+
+    vsp = aday_cd0_hesapla(
+        aday, hiz_ms=v_ref, rho=RHO, mu=MU,
+        flapli_mi=flapli_mi, flap_profil_adi=flap_profil, oran_flap=oran_flap,
+    )
+    Re_w = vsp["Re_w"]
+
+    return {
+        "aday_no": no,
+        "kanat_airfoil": kanat_profil,
+        "flap_airfoil": flap_profil,
+        "kuyruk_airfoil": kuyruk_profil,
+        "V_seyir_ms": v_ref,
+        "b_w_m": b_w,
+        "AR_w": AR_w,
+        "S_w_m2": S_w,
+        "c_w_m": c_w,
+        "S_HT_m2": S_HT,
+        "b_HT_m": b_HT,
+        "c_HT_m": c_HT,
+        "S_VT_m2": S_VT,
+        "h_VT_m": h_VT,
+        "c_VT_m": c_VT,
+        "L_govde_m": L_govde,
+        "D_govde_m": D_govde,
+        "tail_arm_m": tail_arm,
+        "Re_aday": Re_w,
+        **vsp,
+    }, oran_flap
+
+
+def _cd0_ozet_satirlari(adaylar: Iterable[dict], flapli_mi: bool) -> Iterable[dict]:
+    v_ref = KALKIS_HIZI_MS if flapli_mi else SEYIR_HIZI_MS
+    for no, aday in enumerate(adaylar, start=1):
+        satir, _ = _cd0_satiri(aday, no, v_ref, flapli_mi)
+        yield {**satir, "CD_0_seyir": satir["CD0_0"]}
 
 
 def grubu_hesapla_ve_kaydet(
-    adaylar: list[dict],
+    adaylar: Iterable[dict],
     cikti_ozet_csv: Path,
     cikti_polar_csv: Path,
     flapli_mi: bool = False,
@@ -346,33 +412,11 @@ def grubu_hesapla_ve_kaydet(
     polar_detay_satirlari: list[dict] = []
 
     for no, aday in enumerate(adaylar, start=1):
-        kanat_profil = Path(str(aday.get("kanat_airfoil") or aday.get("profil"))).stem.strip()
-        kuyruk_profil = Path(str(aday.get("kuyruk_airfoil") or aday.get("ht_airfoil") or "naca0010")).stem.strip()
-        flap_profil = f"{kanat_profil}_flap" if flapli_mi else ""
-
-        b_w = llt.aday_degeri_al(aday, "b_w_m")
-        AR_w = llt.aday_degeri_al(aday, "AR_w")
-        S_w = llt.aday_degeri_al(aday, "S_w_m2")
-        c_w = llt.aday_degeri_al(aday, "c_root_w_m", "c_w_m")
-        b_flap = llt.aday_degeri_al(aday, "b_flap_m", varsayilan=min(1.0, b_w))
-        oran_flap = b_flap / b_w
-
-        S_HT = llt.aday_degeri_al(aday, "S_HT_m2", "S_h_m2")
-        b_HT = llt.aday_degeri_al(aday, "b_HT_m", "b_h_m")
-        c_HT = llt.aday_degeri_al(aday, "c_root_HT_m", "c_root_h_m", "c_HT_m")
-
-        S_VT = llt.aday_degeri_al(aday, "S_VT_m2", "S_v_m2")
-        h_VT = llt.aday_degeri_al(aday, "h_VT_m", "b_v_m")
-        c_VT = llt.aday_degeri_al(aday, "c_root_VT_m", "c_root_v_m", "c_VT_m")
-        tail_arm = llt.aday_degeri_al(aday, "tail_arm_m", "l_h_m", varsayilan=0.85)
-
-        L_govde, D_govde, S_wet_govde = govde_ozelliklerini_bul(aday)
-
-        vsp = aday_cd0_hesapla(
-            aday, hiz_ms=v_ref, rho=RHO, mu=MU,
-            flapli_mi=flapli_mi, flap_profil_adi=flap_profil, oran_flap=oran_flap,
-        )
-        Re_w = vsp["Re_w"]
+        temel_bilgi, oran_flap = _cd0_satiri(aday, no, v_ref, flapli_mi)
+        kanat_profil = temel_bilgi["kanat_airfoil"]
+        flap_profil = temel_bilgi["flap_airfoil"]
+        AR_w = temel_bilgi["AR_w"]
+        Re_w = temel_bilgi["Re_aday"]
 
         if flapli_mi:
             llt_veri = llt.flapli_kanat_coz_re(kanat_profil, flap_profil, AR_w, oran_flap, Re_w)
@@ -389,38 +433,17 @@ def grubu_hesapla_ve_kaydet(
         curve = llt_veri["curve"]
 
         CDi_seyir, cdi_modeli = kanat_cdi_hesapla(llt_veri, CL_seyir, llt.SEYIR_ALPHA_DEG, AR_w, 1.0)
-        CD_0 = vsp["CD0_0"]
+        CD_0 = temel_bilgi["CD0_0"]
         CD_seyir_toplam = CD_0 + CDi_seyir
         L_D_seyir_toplam = CL_seyir / CD_seyir_toplam if CD_seyir_toplam > 0 else np.nan
 
-        temel_bilgi = {
-            **polar_flap_bilgisi(flapli_mi),
-            "aday_no": no,
-            "kanat_airfoil": kanat_profil,
-            "flap_airfoil": flap_profil,
-            "kuyruk_airfoil": kuyruk_profil,
-            "V_seyir_ms": v_ref,
-            "b_w_m": b_w,
-            "AR_w": AR_w,
-            "S_w_m2": S_w,
-            "c_w_m": c_w,
-            "S_HT_m2": S_HT,
-            "b_HT_m": b_HT,
-            "c_HT_m": c_HT,
-            "S_VT_m2": S_VT,
-            "h_VT_m": h_VT,
-            "c_VT_m": c_VT,
-            "L_govde_m": L_govde,
-            "D_govde_m": D_govde,
-            "tail_arm_m": tail_arm,
-            "Re_aday": Re_w,
-            **vsp,
+        temel_bilgi.update({
             "CL_alpha_3d_per_deg": CL_alpha_3d,
             "alpha_L0_deg": alpha_L0_deg,
             "e_oswald": e_oswald,
             "CL_max_3d_tahmini": CL_max_3d,
             "CDi_modeli": cdi_modeli,
-        }
+        })
 
         ozet_satirlari.append({
             **temel_bilgi,
@@ -452,22 +475,37 @@ def grubu_hesapla_ve_kaydet(
     return len(ozet_satirlari), len(polar_detay_satirlari)
 
 
-def main() -> None:
-    print("1) Flapsiz ucak adaylari icin OpenVSP CD0 + LLT CDi bellek icinde hesaplaniyor...")
-    flapsiz_adaylar = llt.adaylari_yukle(llt.FLAPSIZ_ADAY_CSV_ADI, flapli_mi=False)
-    n_flapsiz_ozet, n_flapsiz_polar = grubu_hesapla_ve_kaydet(
-        flapsiz_adaylar, CIKTI_FLAPSIZ_OZET_CSV, CIKTI_FLAPSIZ_POLAR_CSV, flapli_mi=False
-    )
-    print(f"  - Kaydedildi: {CIKTI_FLAPSIZ_OZET_CSV} ({n_flapsiz_ozet} aday)")
-    print(f"  - Kaydedildi: {CIKTI_FLAPSIZ_POLAR_CSV} ({n_flapsiz_polar} satir)")
+def main(argv=None) -> None:
+    parser = argparse.ArgumentParser(description="Flaplı ve flapsız CD0 özetlerini üret.")
+    parser.add_argument("--polar-detay", action="store_true",
+                        help="LLT ile birleşik CL, CDi ve CD detay tablolarını da üret.")
+    args = parser.parse_args(argv)
 
-    print("\n2) Flapli ucak adaylari icin OpenVSP CD0 + LLT CDi bellek icinde hesaplaniyor...")
-    flapli_adaylar = llt.adaylari_yukle(llt.FLAPLI_ADAY_CSV_ADI, flapli_mi=True)
-    n_flapli_ozet, n_flapli_polar = grubu_hesapla_ve_kaydet(
-        flapli_adaylar, CIKTI_FLAPLI_OZET_CSV, CIKTI_FLAPLI_POLAR_CSV, flapli_mi=True
+    gruplar = (
+        (False, llt.FLAPSIZ_ADAY_CSV_ADI, CIKTI_FLAPSIZ_OZET_CSV, CIKTI_FLAPSIZ_POLAR_CSV),
+        (True, llt.FLAPLI_ADAY_CSV_ADI, CIKTI_FLAPLI_OZET_CSV, CIKTI_FLAPLI_POLAR_CSV),
     )
-    print(f"  - Kaydedildi: {CIKTI_FLAPLI_OZET_CSV} ({n_flapli_ozet} aday)")
-    print(f"  - Kaydedildi: {CIKTI_FLAPLI_POLAR_CSV} ({n_flapli_polar} satir)")
+    with TemporaryDirectory(prefix="cd0_ozet_", dir=PROJE_KLASORU) as tmp:
+        gecici = Path(tmp)
+        ciktilar = []
+        for flapli, aday_csv, ozet_yolu, polar_yolu in gruplar:
+            durum = "Flaplı" if flapli else "Flapsız"
+            print(f"{durum} CD0 özeti hesaplanıyor...", flush=True)
+            adaylar = llt.adaylari_iterle(aday_csv, flapli_mi=flapli)
+            ozet = gecici / ozet_yolu.name
+            if args.polar_detay:
+                polar = gecici / polar_yolu.name
+                n_ozet, n_polar = grubu_hesapla_ve_kaydet(adaylar, ozet, polar, flapli_mi=flapli)
+                ciktilar.append((polar, polar_yolu, n_polar))
+            else:
+                n_ozet = csv_yaz(_cd0_ozet_satirlari(adaylar, flapli), ozet)
+            if not n_ozet:
+                raise ValueError(f"{durum} CD0 özeti için aday bulunamadı.")
+            ciktilar.append((ozet, ozet_yolu, n_ozet))
+
+        for ara, hedef, adet in ciktilar:
+            ara.replace(hedef)
+            print(f"Kaydedildi: {hedef} ({adet} satır)", flush=True)
 
 
 if __name__ == "__main__":

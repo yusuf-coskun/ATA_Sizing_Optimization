@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from math import hypot, isfinite, sqrt
 from pathlib import Path
 import re
@@ -68,13 +68,13 @@ class Profil:
     alt: tuple
     kaynak: str = ""
 
-    @property
+    @cached_property
     def alan_katsayisi(self):
         xs = sorted({p[0] for p in self.ust + self.alt})
         return sum((self.kalinlik(a) + self.kalinlik(b)) * (b - a) / 2
                    for a, b in zip(xs, xs[1:]))
 
-    @property
+    @cached_property
     def cevre_katsayisi(self):
         # Yalniz ust+alt; kut firar kenari kapamasi dahil degil.
         return sum(hypot(b[0] - a[0], b[1] - a[1])

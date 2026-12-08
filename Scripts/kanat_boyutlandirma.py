@@ -40,7 +40,6 @@ FLAPSIZ_FLAPLI_AIRFOIL_ESLESMESI: dict[str, str] = {
     "e174-il": "E174 (Dicke 8.92%)_flap",
     "e212-il": "E212 (10.55%)_flap",
     "e387-il": "E387_flap",
-    "e392-il": "E392 (10.15%)_flap",
     "hq2590sm-il": "HQ 2.5 9.0 smoothed by Eppler_flap",
     "hq3010-il": "HQ 3.0 10 AIRFOIL_flap",
     "mh70-il": "MH 70 11.08%_flap",
@@ -401,8 +400,8 @@ def tum_adaylari_uret(
     else:
         govde_listesi = [float(govde_uzunluklari_m)]
 
-    b_degerleri = [round(2.0 + 0.02 * i, 2) for i in range(3)] #range 61 olacak
-    ar_degerleri = range(6, 7) #7, 11 olacak
+    b_degerleri = [round(2.0 + 0.02 * i, 3) for i in range(61)] #range 61 olacak
+    ar_degerleri = range(6, 11) #7, 11 olacak
 
     return [
         aday_boyutlandir(
@@ -448,8 +447,8 @@ def tum_flapli_adaylari_uret(
     else:
         govde_listesi = [float(govde_uzunluklari_m)]
 
-    b_degerleri = [round(2.0 + 0.02 * i, 2) for i in range(3)] #range 61 olacak
-    ar_degerleri = range(6, 7) #7, 11 olacak
+    b_degerleri = [round(2.0 + 0.02 * i, 3) for i in range(61)] #range 61 olacak
+    ar_degerleri = range(6, 11) #7, 11 olacak
 
     return [
         aday_boyutlandir_flapli(

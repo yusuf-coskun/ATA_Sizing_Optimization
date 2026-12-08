@@ -93,11 +93,10 @@ FAZ_DOSYALARI = {
     "inis": "inis_sonuclari.csv",
 }
 KOSU_KAYDI_ADI = "faz_kosusu.json"
-GOREV_ENERJI_PUANI_KAPSAMI = "tam_gorev_enerji_butcesi"
 FAZ_KOD_DOSYALARI = (
     "aday_pervane.py", "llt_csv_okuyucu.py", "kalkis_hesabi.py",
     "tirmanis_hesabi.py", "seyir_deneme.py", "yuk_birakma.py", "inis_hesabi_deneme.py",
-    "drag_hesabi.py", "lifting_line_cozucu.py", "flap_konfigurasyonu.py",
+    "drag_hesabi.py", "lifting_line_cozucu.py",
 )
 
 
@@ -187,7 +186,6 @@ def llt_fazlarini_yenile(hedef: Path, kutle: Path, itki: Path) -> Path:
     llt_flapsiz = SCRIPT_DIR / "llt_flapsiz_coklu_re.csv"
     drag_flapli = REPO_ROOT / "openvsp_llt_flapli_aday_ozet.csv"
     drag_flapsiz = REPO_ROOT / "openvsp_llt_flapsiz_aday_ozet.csv"
-    drag_polar = REPO_ROOT / "openvsp_llt_flapsiz_polar_detay.csv"
     with TemporaryDirectory(prefix="llt_faz_", dir=hedef.parent) as gecici:
         kosu = Path(gecici) / "kosu"
         kosu.mkdir()
@@ -215,7 +213,7 @@ def llt_fazlarini_yenile(hedef: Path, kutle: Path, itki: Path) -> Path:
                 raise ValueError(f"{faz} fazı çıktı üretmedi (çıkış kodu: {kod}).")
         seyir_deneme.run_full_cruise_mission_optimization(
             llt_csv_path=llt_flapsiz, output_path=yollar["seyir"],
-            kutle_path=yollar["kutle"], itki_path=itki_kopyasi, drag_path=drag_polar,
+            kutle_path=yollar["kutle"], itki_path=itki_kopyasi, drag_path=drag_flapsiz,
             kalkis_path=yollar["kalkis"], tirmanis_path=yollar["tirmanis"],
         )
         kayit = faz_kosusu_kaydet(yollar)
@@ -314,33 +312,6 @@ def gorev_enerji_butcesini_hesapla(
     if not math.isfinite(toplam_mah) or not math.isfinite(toplam_wh):
         return None, None, ["toplam"]
     return round(toplam_mah, 3), round(toplam_wh, 4), []
-
-
-def gorev_enerjisini_puanla(
-    satirlar: Iterable[Dict[str, Any]], *, enerji_alani: str, durum_alani: str,
-) -> List[Tuple[Optional[float], Optional[float]]]:
-    """Görevi uygun veya koşullu olan adayların tam enerji bütçesini kıyasla."""
-    endeksler = []
-    for satir in satirlar:
-        enerji_wh = sayi_al(satir, enerji_alani)
-        su_kg = sayi_al(satir, "su_kutlesi_kg")
-        endeks = None
-        if (
-            satir.get(durum_alani) in ("uygun", "kosullu")
-            and enerji_wh is not None and enerji_wh > 0.0
-            and su_kg is not None and su_kg >= 0.0
-        ):
-            # Önceki tasarım endeksiyle uyumlu olarak iki yüklü tur × 10 waypoint.
-            deger = su_kg * 20.0 / enerji_wh
-            if math.isfinite(deger):
-                endeks = deger
-        endeksler.append(endeks)
-
-    en_iyi = max((endeks for endeks in endeksler if endeks is not None), default=0.0) or 1.0
-    return [
-        (endeks, None if endeks is None else round(60.0 * (endeks / en_iyi), 4))
-        for endeks in endeksler
-    ]
 
 
 def bool_al(row: Optional[Dict[str, Any]], *anahtarlar: str, varsayilan: bool = False) -> bool:
@@ -546,6 +517,7 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
             "puan_navigasyon",
             varsayilan=(puan_yuklu_2tur or 0.0) + (puan_bos_1tur or 0.0),
         )
+        puan_enerji_60 = sayi_al(seyir, "puan_enerji_60", varsayilan=0.0)
 
         # Yük bırakma puanı (yuk_birakma_sonuclari.csv'deki 'puan' sütunu)
         puan_yuk_birakma_120 = sayi_al(yuk, "puan", varsayilan=0.0)
@@ -554,6 +526,26 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
         # İniş puanı (inis_sonuclari.csv'deki 'resmi_inis_puani_140' sütunu)
         puan_inis_140 = sayi_al(inis, "resmi_inis_puani_140", varsayilan=0.0)
         puan_inis_m2_60 = sayi_al(inis, "puan_M2_inis_60", varsayilan=0.0)
+
+        # Modüllerden gelen toplam puanların doğrudan toplamı (60 + 140 + 60 + 120 + 140 = 520)
+        toplam_performans_puani = round(
+            (puan_kalkis_60 or 0.0)
+            + (puan_navigasyon_140 or 0.0)
+            + (puan_enerji_60 or 0.0)
+            + (puan_yuk_birakma_120 or 0.0)
+            + (puan_inis_140 or 0.0),
+            4,
+        )
+
+        # Bilgi amaçlı: Sadece Mission 2 (400 puan üzerinden) karşılığı
+        mission2_400_puani = round(
+            (puan_kalkis_m2_20 or 0.0)
+            + (puan_navigasyon_140 or 0.0)
+            + (puan_enerji_60 or 0.0)
+            + (puan_yuk_birakma_120 or 0.0)
+            + (puan_inis_m2_60 or 0.0),
+            4,
+        )
 
         # 3. Süre, Enerji (Wh) ve Batarya (mAh) Bütçesi Birleştirmesi
         kalkis_sure_s = sayi_al(kalkis, "sure_M2_kriter_s")
@@ -843,19 +835,17 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
             "sure_uygun": sure_uygun,
             "uygunsuzluk_ozeti": "; ".join(uygunsuzluklar),
             # Puan Sütunları (Modüllerden Çıkan Toplam Puanlar)
-            "toplam_performans_puani": None,
+            "toplam_performans_puani": toplam_performans_puani,
             "resmi_kalkis_puani_60": puan_kalkis_60,
             "puan_navigasyon_140": puan_navigasyon_140,
             "puan_yuklu_2tur_120": puan_yuklu_2tur,
             "puan_bos_1tur_20": puan_bos_1tur,
-            "puan_enerji_60": None,
-            "ham_gorev_enerji_endeksi": None,
-            "enerji_puani_kapsami": GOREV_ENERJI_PUANI_KAPSAMI,
+            "puan_enerji_60": puan_enerji_60,
             "puan_yuk_birakma_120": puan_yuk_birakma_120,
             "ham_puan_yuk_birakma": ham_puan_yuk_birakma,
             "resmi_inis_puani_140": puan_inis_140,
             # Ek Puan Karşılaştırmaları
-            "mission2_400_puani": None,
+            "mission2_400_puani": mission2_400_puani,
             "puan_M2_yuklu_kalkis_20": puan_kalkis_m2_20,
             "puan_M2_inis_60": puan_inis_m2_60,
             "tasarim_kalkis_puani_100": tasarim_kalkis_100,
@@ -890,13 +880,19 @@ def adaylari_degerlendir_ve_sirala(args: argparse.Namespace) -> Tuple[List[Dict[
         }
         birlestirilmis.append(kayit)
 
-    enerji_puanlari = gorev_enerjisini_puanla(
-        birlestirilmis, enerji_alani="gercek_toplam_enerji_Wh", durum_alani="gorev_uygunluk_durumu",
-    )
-    for kayit, (endeks, yeni_puan) in zip(birlestirilmis, enerji_puanlari):
-        kayit["ham_gorev_enerji_endeksi"] = endeks
+    # Enerji puanı, batarya bütçesinde kullanılan nihai görev enerjisine dayanır.
+    enerji_endeksleri = {}
+    for kayit in birlestirilmis:
+        toplam_enerji = kayit["gercek_toplam_enerji_Wh"]
+        if kayit["seyir_uygun"] and kayit["su_kutlesi_kg"] > 0 and toplam_enerji is not None and toplam_enerji > 0:
+            enerji_endeksleri[kayit["konfigurasyon_id"]] = kayit["su_kutlesi_kg"] * 20.0 / toplam_enerji
+
+    en_iyi_endeks = max(enerji_endeksleri.values(), default=0.0)
+    for kayit in birlestirilmis:
+        endeks = enerji_endeksleri.get(kayit["konfigurasyon_id"])
+        yeni_puan = 60.0 * endeks / en_iyi_endeks if endeks is not None and en_iyi_endeks > 0 else 0.0
         kayit["puan_enerji_60"] = yeni_puan
-        ortak_puan = kayit["puan_navigasyon_140"] + (yeni_puan or 0.0) + kayit["puan_yuk_birakma_120"]
+        ortak_puan = kayit["puan_navigasyon_140"] + yeni_puan + kayit["puan_yuk_birakma_120"]
         kayit["toplam_performans_puani"] = round(
             kayit["resmi_kalkis_puani_60"] + ortak_puan + kayit["resmi_inis_puani_140"], 4
         )
